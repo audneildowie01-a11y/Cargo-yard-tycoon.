@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0c0e12" />
+  <title>CARGO YARD TYCOON</title>
+  <style>
+    :root {
+      --bg-obsidian: #0c0e12;
+      --bg-charcoal: #14181f;
+      --bg-steel: #1d222c;
+      --border-steel: #2e3646;
+      --text-primary: #f3f5f8;
+      --text-muted: #98a2b3;
+      --orange: #ff6a00;
+      --orange-bright: #ff852e;
+      --orange-glow: rgba(255, 106, 0, 0.28);
+      --green: #22c55e;
+      --gold: #fbbf24;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+      --purple: #c084fc;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at top, #1b202b 0%, var(--bg-obsidian) 65%);
+      color: var(--text-primary);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.35;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    .app-shell {
+      max-width: 540px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding: 10px 12px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .brand-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: linear-gradient(145deg, #1b2029, #11141a);
+      border: 1px solid var(--border-steel);
+      border-radius: var(--radius-lg);
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, var(--orange-bright), #c2410c);
+      color: #0b0d10;
+      font-weight: 900;
+      font-size: 15px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 16px var(--orange-glow);
+    }
+
+    .game-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+    }
+
+    .game-subtitle {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: var(--bg-steel);
+      color: var(--text-primary);
+      border: 1px solid var(--border-steel);
+      border-radius: var(--radius-sm);
+      padding: 7px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .icon-btn.active-boost {
+      border-color: var(--orange);
+      color: var(--orange-bright);
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: linear-gradient(160deg, var(--bg-steel), var(--bg-charcoal));
+      border: 1px solid var(--border-steel);
+      border-radius: var(--radius-md);
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .accent-gold { color: var(--gold); }
+    .accent-green { color: var(--green); }
+    .accent-orange { color: var(--orange-bright); }
+
+    .yard-stage {
+      position: relative;
+      width: 100%;
+      height: 210px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--border-steel);
+      background: #0d1016;
+    }
+
+    #yard-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+    }
+
+    .rank-bar-wrap {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 9px;
+      background: rgba(12, 14, 18, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-sm);
+      padding: 6px 9px;
+      pointer-events: none;
+    }
+
+    .rank-bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: #222834;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--orange), var(--gold));
+      transition: width 0.25s ease;
+    }
+
+    .achievement-banner {
+      position: absolute;
+      top: 9px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(20, 24, 31, 0.95);
+      border: 1px solid var(--orange);
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 5;
+    }
+
+    .badge-tag {
+      background: var(--orange);
+      color: #0b0d10;
+      font-size: 9px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+
+    .tier-strip {
+      background: var(--bg-charcoal);
+      border: 1px solid var(--border-steel);
+      border-radius: var(--radius-md);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tier-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .tier-active-name {
+      color: var(--orange-bright);
+    }
+
+    .tier-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .tier-chip {
+      border: 1px solid var(--border-steel);
+      background: var(--bg-steel);
+      color: var(--text-muted);
+      border-radius: var(--radius-sm);
+      padding: 6px 4px;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .tier-chip.selected {
+      border-color: var(--orange);
+      background: rgba(255, 106, 0, 0.18);
+      color: var(--text-primary);
+    }
+
+    .tier-chip.locked {
+      opacity: 0.6;
+    }
+
+    .action-dock {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .cta-btn {
+      min-height: 60px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+
+    .cta-btn:active { transform: scale(0.97); }
+
+    .cta-process {
+      background: linear-gradient(155deg, #272e3b, #191e27);
+      border-color: #3c465a;
+      color: var(--text-primary);
+    }
+
+    .cta-dispatch {
+      background: linear-gradient(155deg, var(--orange-bright), #d94e06);
+      border-color: #ff9d57;
+      color: #0b0d10;
+    }
+
+    .cta-dispatch:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .cta-main {
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+    }
+
+    .cta-sub {
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .upgrades-section {
+      background: linear-gradient(160deg, var(--bg-charcoal), #101318);
+      border: 1px solid var(--border-steel);
+      border-radius: var(--radius-lg);
+      padding: 11px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 9px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .pill {
+      background: rgba(255, 106, 0, 0.14);
+      border: 1px solid rgba(255, 106, 0, 0.4);
+      color: var(--orange-bright);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .upgrade-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .upgrade-card {
+      background: var(--bg-steel);
+      border: 1px solid var(--border-steel);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .upgrade-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .upgrade-title {
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .upgrade-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .level-badge {
+      background: #11151d;
+      border: 1px solid var(--border-steel);
+      color: var(--gold);
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 7px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .mini-progress {
+      width: 100%;
+      height: 5px;
+      background: #10141c;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .mini-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, var(--orange));
+    }
+
+    .shop-btn {
+      width: 100%;
+      min-height: 40px;
+      border: 1px solid rgba(255, 106, 0, 0.45);
+      border-radius: var(--radius-sm);
+      background: linear-gradient(145deg, #272e3c, #1a1f29);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .shop-btn:disabled {
+      opacity: 0.45;
+      border-color: var(--border-steel);
+      cursor: not-allowed;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 10, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 40;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-charcoal);
+      border: 1px solid var(--border-steel);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: var(--bg-steel);
+      border-bottom: 1px solid var(--border-steel);
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border-steel);
+      background: #141820;
+      color: var(--text-primary);
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .modal-content {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px;
+      background: var(--bg-steel);
+      border: 1px solid var(--border-steel);
+      border-radius: var(--radius-md);
+    }
+
+    .modal-row-title {
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .modal-row-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .small-action-btn {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--orange);
+      background: var(--orange);
+      color: #0b0d10;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .danger-btn {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: var(--red);
+      color: #fca5a5;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="brand-header">
+      <div class="brand-left">
+        <div class="brand-mark" aria-hidden="true">CY</div>
+        <div>
+          <h1 class="game-title">CARGO YARD TYCOON</h1>
+          <p class="game-subtitle">Industrial Logistics &amp; Dispatch Command</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="sound-toggle-btn" class="icon-btn" type="button" aria-pressed="true">SFX ON</button>
+        <button id="shop-toggle-btn" class="icon-btn" type="button">SHOP</button>
+      </div>
+    </header>
+
+    <section class="telemetry-grid" aria-label="Yard Statistics">
+      <article class="stat-card">
+        <span class="stat-label">CASH</span>
+        <span id="stat-cash" class="stat-value accent-gold">$250</span>
+        <span id="stat-rank" class="stat-sub">Lv.1 Yard Trainee</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">PROFITS</span>
+        <span id="stat-profits" class="stat-value accent-green">$250</span>
+        <span id="stat-rate" class="stat-sub">$10 / crate base</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">CRATES PROCESSED</span>
+        <span id="stat-processed" class="stat-value">0</span>
+        <span id="stat-ready" class="stat-sub">1/8 ready in bay</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">DISPATCHED</span>
+        <span id="stat-dispatched" class="stat-value accent-orange">0</span>
+        <span id="stat-auto-sub" class="stat-sub">0 Auto-Sorters</span>
+      </article>
+    </section>
+
+    <section class="yard-stage" aria-label="Cargo Yard Simulation">
+      <canvas id="yard-canvas"></canvas>
+      <div class="rank-bar-wrap">
+        <div class="rank-bar-meta">
+          <span id="rank-progress-label">Shift Rank Progress</span>
+          <span id="rank-progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="rank-progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+      <div id="achievement-banner" class="achievement-banner hidden" role="status" aria-live="polite">
+        <span class="badge-tag">ACHIEVEMENT</span>
+        <span id="achievement-text">First Shipment Dispatched!</span>
+      </div>
+    </section>
+
+    <!-- Cargo Crate Tiers Selector -->
+    <section class="tier-strip" aria-label="Cargo Crate Tiers">
+      <div class="tier-header-row">
+        <span>CARGO TIER</span>
+        <span id="tier-summary" class="tier-active-name">Standard (1.0x)</span>
+      </div>
+      <div id="tier-pills" class="tier-pills"></div>
+    </section>
+
+    <section class="action-dock" aria-label="Cargo Operations">
+      <button id="process-crate-btn" class="cta-btn cta-process" type="button">
+        <span class="cta-main">PROCESS CRATE</span>
+        <span id="process-sub" class="cta-sub">Receive &amp; prep in yard</span>
+      </button>
+      <button id="dispatch-crate-btn" class="cta-btn cta-dispatch" type="button">
+        <span class="cta-main">DISPATCH CRATE</span>
+        <span id="dispatch-sub" class="cta-sub">Send convoy (+$10)</span>
+      </button>
+    </section>
+
+    <section class="upgrades-section" aria-label="Yard Upgrades">
+      <div class="section-head">
+        <h2>INDUSTRIAL UPGRADES</h2>
+        <span id="crate-value-pill" class="pill">Crate Value: $10</span>
+      </div>
+      <div class="upgrade-grid">
+        <div class="upgrade-card">
+          <div class="upgrade-top">
+            <div>
+              <div class="upgrade-title">Upgrade Crate Value</div>
+              <div class="upgrade-desc">Increases base cash earned per dispatched crate.</div>
+            </div>
+            <span id="value-level-badge" class="level-badge">LV 1</span>
+          </div>
+          <div class="mini-progress"><div id="value-progress-fill" class="mini-fill"></div></div>
+          <button id="upgrade-value-btn" class="shop-btn" type="button">Upgrade Crate Value ($100)</button>
+        </div>
+
+        <div class="upgrade-card">
+          <div class="upgrade-top">
+            <div>
+              <div class="upgrade-title">Buy Auto-Sorter</div>
+              <div class="upgrade-desc">Automatically processes &amp; dispatches crates.</div>
+            </div>
+            <span id="auto-level-badge" class="level-badge">LV 0</span>
+          </div>
+          <div class="mini-progress"><div id="auto-progress-fill" class="mini-fill"></div></div>
+          <button id="buy-autosorter-btn" class="shop-btn" type="button">Buy Auto-Sorter ($250)</button>
+        </div>
+
+        <div class="upgrade-card">
+          <div class="upgrade-top">
+            <div>
+              <div class="upgrade-title">Unlock Next Cargo Tier</div>
+              <div id="next-tier-desc" class="upgrade-desc">Unlocks Express crates (2.2x payout).</div>
+            </div>
+            <span id="tier-level-badge" class="level-badge">TIER 1/4</span>
+          </div>
+          <div class="mini-progress"><div id="tier-progress-fill" class="mini-fill"></div></div>
+          <button id="unlock-tier-btn" class="shop-btn" type="button">Unlock Express Tier ($300)</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="shop-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Yard Boosts and Save">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <h2>YARD BOOSTS &amp; SYSTEM</h2>
+          <button id="close-shop-btn" class="close-btn" type="button" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-content">
+          <div class="modal-row">
+            <div>
+              <div class="modal-row-title">2x Electric Boost</div>
+              <div class="modal-row-desc">Doubles cash payout on every dispatched crate.</div>
+            </div>
+            <button id="boost-2x-btn" class="small-action-btn" type="button">Toggle 2x</button>
+          </div>
+          <div class="modal-row">
+            <div>
+              <div class="modal-row-title">+$500 Yard Grant</div>
+              <div class="modal-row-desc">Injects $500 working capital into your yard.</div>
+            </div>
+            <button id="grant-500-btn" class="small-action-btn" type="button">+$500</button>
+          </div>
+          <div class="modal-row">
+            <div>
+              <div class="modal-row-title">Reset Saved Progress</div>
+              <div class="modal-row-desc">Clears saved game data and starts fresh.</div>
+            </div>
+            <button id="reset-game-btn" class="small-action-btn danger-btn" type="button">Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "cargo_yard_tycoon_single_v1";
+      const BASE_CRATE_VALUE = 10;
+      const VALUE_UPGRADE_STEP = 10;
+      const VALUE_UPGRADE_BASE_COST = 100;
+      const AUTO_SORTER_BASE_COST = 250;
+      const MAX_READY_CRATES = 8;
+
+      const CRATE_TIERS = [
+        {
+          index: 0,
+          name: "Standard",
+          shortName: "T1 Std",
+          mult: 1,
+          unlockCost: 0,
+          color: "#d97706",
+          stroke: "#fde68a",
+          desc: "Standard yard freight (1.0x payout).",
+        },
+        {
+          index: 1,
+          name: "Express",
+          shortName: "T2 Exp",
+          mult: 2.2,
+          unlockCost: 300,
+          color: "#0284c7",
+          stroke: "#bae6fd",
+          desc: "Priority express pallets (2.2x payout).",
+        },
+        {
+          index: 2,
+          name: "Heavy Freight",
+          shortName: "T3 Heavy",
+          mult: 4.5,
+          unlockCost: 900,
+          color: "#7e22ce",
+          stroke: "#e9d5ff",
+          desc: "Reinforced industrial loads (4.5x payout).",
+        },
+        {
+          index: 3,
+          name: "Hazmat Core",
+          shortName: "T4 Core",
+          mult: 9,
+          unlockCost: 2400,
+          color: "#dc2626",
+          stroke: "#fecaca",
+          desc: "High-security high-margin cargo (9.0x payout).",
+        },
+      ];
+
+      const RANKS = [
+        { level: 1, title: "Yard Trainee", minCash: 0, nextCash: 250 },
+        { level: 2, title: "Shift Loader", minCash: 250, nextCash: 650 },
+        { level: 3, title: "Bay Supervisor", minCash: 650, nextCash: 1500 },
+        { level: 4, title: "Logistics Director", minCash: 1500, nextCash: 3500 },
+        { level: 5, title: "Cargo Tycoon", minCash: 3500, nextCash: 8000 },
+      ];
+
+      const ACHIEVEMENTS = [
+        { id: "first_process", label: "First Crate Prepped in Bay!" },
+        { id: "first_dispatch", label: "First Convoy Dispatched!" },
+        { id: "first_upgrade", label: "Yard Value Upgraded!" },
+        { id: "first_auto", label: "Automated Sorter Online!" },
+        { id: "tier_unlock", label: "Higher Cargo Tier Unlocked!" },
+        { id: "cash_1000", label: "Reached $1,000 Yard Capital!" },
+      ];
+
+      function createDefaultState() {
+        return {
+          cash: 250,
+          profits: 250,
+          cratesProcessed: 0,
+          dispatched: 0,
+          readyCrates: 1,
+          crateValueLevel: 1,
+          autoSorters: 0,
+          unlockedTierIndex: 0,
+          selectedTierIndex: 0,
+          boost2x: false,
+          soundEnabled: true,
+          unlockedAchievements: [],
+        };
+      }
+
+      function loadState() {
+        const base = createDefaultState();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return base;
+          const p = JSON.parse(raw);
+          const unlockedTier = Math.max(
+            0,
+            Math.min(CRATE_TIERS.length - 1, Math.floor(Number(p.unlockedTierIndex) || 0))
+          );
+          const selectedTier = Math.max(
+            0,
+            Math.min(unlockedTier, Math.floor(Number(p.selectedTierIndex) || unlockedTier))
+          );
+          return {
+            cash: Math.max(0, Math.floor(Number(p.cash) || 0)),
+            profits: Math.max(0, Math.floor(Number(p.profits) || 0)),
+            cratesProcessed: Math.max(0, Math.floor(Number(p.cratesProcessed) || 0)),
+            dispatched: Math.max(0, Math.floor(Number(p.dispatched) || 0)),
+            readyCrates: Math.max(0, Math.min(MAX_READY_CRATES, Math.floor(Number(p.readyCrates) || 0))),
+            crateValueLevel: Math.max(1, Math.floor(Number(p.crateValueLevel) || 1)),
+            autoSorters: Math.max(0, Math.floor(Number(p.autoSorters) || 0)),
+            unlockedTierIndex: unlockedTier,
+            selectedTierIndex: selectedTier,
+            boost2x: Boolean(p.boost2x),
+            soundEnabled: p.soundEnabled !== false,
+            unlockedAchievements: Array.isArray(p.unlockedAchievements) ? p.unlockedAchievements : [],
+          };
+        } catch {
+          return base;
+        }
+      }
+
+      let state = loadState();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+      }
+
+      // Web Audio synthesizer for distinct industrial & UI cues
+      let audioCtx = null;
+      function playSound(kind) {
+        if (!state.soundEnabled) return;
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) audioCtx = new AudioContextClass();
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          if (kind === "process") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(340, now);
+            osc.frequency.exponentialRampToValueAtTime(510, now + 0.07);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.05, now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.09);
+          } else if (kind === "dispatch") {
+            const tierBoost = state.selectedTierIndex * 70;
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(480 + tierBoost, now);
+            osc.frequency.exponentialRampToValueAtTime(760 + tierBoost, now + 0.11);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.06, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.13);
+          } else if (kind === "upgrade") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.06);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.055, now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.16);
+          } else if (kind === "tier") {
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(392, now);
+            osc.frequency.setValueAtTime(587.33, now + 0.07);
+            osc.frequency.setValueAtTime(783.99, now + 0.14);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.04, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.25);
+          } else if (kind === "achievement") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(659.25, now);
+            osc.frequency.setValueAtTime(880, now + 0.08);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.055, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.21);
+          } else if (kind === "click") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(580, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.035, now + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.06);
+          }
+        } catch {}
+      }
+
+      function getSelectedTier() {
+        return CRATE_TIERS[state.selectedTierIndex] || CRATE_TIERS[0];
+      }
+
+      function getCrateValue() {
+        const tier = getSelectedTier();
+        const base = BASE_CRATE_VALUE + (state.crateValueLevel - 1) * VALUE_UPGRADE_STEP;
+        const withTier = Math.max(1, Math.round(base * tier.mult));
+        return state.boost2x ? withTier * 2 : withTier;
+      }
+
+      function getValueUpgradeCost() {
+        return Math.round(VALUE_UPGRADE_BASE_COST * Math.pow(1.45, state.crateValueLevel - 1));
+      }
+
+      function getAutoSorterCost() {
+        return Math.round(AUTO_SORTER_BASE_COST * Math.pow(1.6, state.autoSorters));
+      }
+
+      function getNextTierInfo() {
+        const nextIdx = state.unlockedTierIndex + 1;
+        if (nextIdx >= CRATE_TIERS.length) return null;
+        return CRATE_TIERS[nextIdx];
+      }
+
+      function getRankInfo(cash) {
+        let current = RANKS[0];
+        for (const r of RANKS) {
+          if (cash >= r.minCash) current = r;
+        }
+        const span = Math.max(1, current.nextCash - current.minCash);
+        const pct = Math.max(0, Math.min(100, Math.round(((cash - current.minCash) / span) * 100)));
+        return { ...current, pct };
+      }
+
+      const els = {
+        cash: document.getElementById("stat-cash"),
+        profits: document.getElementById("stat-profits"),
+        processed: document.getElementById("stat-processed"),
+        dispatched: document.getElementById("stat-dispatched"),
+        rank: document.getElementById("stat-rank"),
+        rate: document.getElementById("stat-rate"),
+        ready: document.getElementById("stat-ready"),
+        autoSub: document.getElementById("stat-auto-sub"),
+        rankLabel: document.getElementById("rank-progress-label"),
+        rankPct: document.getElementById("rank-progress-pct"),
+        rankFill: document.getElementById("rank-progress-fill"),
+        achievementBanner: document.getElementById("achievement-banner"),
+        achievementText: document.getElementById("achievement-text"),
+        tierSummary: document.getElementById("tier-summary"),
+        tierPills: document.getElementById("tier-pills"),
+        processBtn: document.getElementById("process-crate-btn"),
+        dispatchBtn: document.getElementById("dispatch-crate-btn"),
+        dispatchSub: document.getElementById("dispatch-sub"),
+        crateValuePill: document.getElementById("crate-value-pill"),
+        valueBadge: document.getElementById("value-level-badge"),
+        autoBadge: document.getElementById("auto-level-badge"),
+        tierBadge: document.getElementById("tier-level-badge"),
+        nextTierDesc: document.getElementById("next-tier-desc"),
+        valueFill: document.getElementById("value-progress-fill"),
+        autoFill: document.getElementById("auto-progress-fill"),
+        tierFill: document.getElementById("tier-progress-fill"),
+        upgradeValueBtn: document.getElementById("upgrade-value-btn"),
+        buyAutoBtn: document.getElementById("buy-autosorter-btn"),
+        unlockTierBtn: document.getElementById("unlock-tier-btn"),
+        soundBtn: document.getElementById("sound-toggle-btn"),
+        shopBtn: document.getElementById("shop-toggle-btn"),
+        shopModal: document.getElementById("shop-modal"),
+        closeShopBtn: document.getElementById("close-shop-btn"),
+        boost2xBtn: document.getElementById("boost-2x-btn"),
+        grant500Btn: document.getElementById("grant-500-btn"),
+        resetGameBtn: document.getElementById("reset-game-btn"),
+        canvas: document.getElementById("yard-canvas"),
+      };
+
+      const flyingCrates = [];
+      const cashPopups = [];
+      let canvasWidth = 320;
+      let canvasHeight = 210;
+      let bannerTimer = null;
+
+      function triggerAchievement(id) {
+        if (state.unlockedAchievements.includes(id)) return;
+        const found = ACHIEVEMENTS.find((a) => a.id === id);
+        if (!found) return;
+        state.unlockedAchievements.push(id);
+        saveState();
+        els.achievementText.textContent = found.label;
+        els.achievementBanner.classList.remove("hidden");
+        playSound("achievement");
+        clearTimeout(bannerTimer);
+        bannerTimer = setTimeout(() => els.achievementBanner.classList.add("hidden"), 2500);
+      }
+
+      function renderTierSelector() {
+        const tier = getSelectedTier();
+        els.tierSummary.textContent = `${tier.name} (${tier.mult.toFixed(1)}x)`;
+        els.tierPills.innerHTML = "";
+
+        CRATE_TIERS.forEach((t) => {
+          const unlocked = t.index <= state.unlockedTierIndex;
+          const selected = t.index === state.selectedTierIndex;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tier-chip" + (selected ? " selected" : "") + (!unlocked ? " locked" : "");
+          btn.textContent = unlocked ? `${t.shortName} ${t.mult}x` : `${t.shortName} 🔒`;
+          btn.addEventListener("click", () => {
+            if (!unlocked) return;
+            state.selectedTierIndex = t.index;
+            saveState();
+            playSound("click");
+            renderUI();
+          });
+          els.tierPills.appendChild(btn);
+        });
+      }
+
+      function renderUI() {
+        const crateVal = getCrateValue();
+        const valCost = getValueUpgradeCost();
+        const autoCost = getAutoSorterCost();
+        const nextTier = getNextTierInfo();
+        const rank = getRankInfo(state.cash);
+
+        els.cash.textContent = "$" + state.cash.toLocaleString();
+        els.profits.textContent = "$" + state.profits.toLocaleString();
+        els.processed.textContent = state.cratesProcessed.toLocaleString();
+        els.dispatched.textContent = state.dispatched.toLocaleString();
+
+        els.rank.textContent = "Lv." + rank.level + " " + rank.title;
+        els.rate.textContent = "$" + crateVal + " / crate" + (state.boost2x ? " (2X)" : "");
+        els.ready.textContent = state.readyCrates + "/" + MAX_READY_CRATES + " ready in bay";
+        els.autoSub.textContent = state.autoSorters + " Auto-Sorter" + (state.autoSorters === 1 ? "" : "s");
+
+        els.rankLabel.textContent = rank.title + " -> Next: $" + rank.nextCash.toLocaleString();
+        els.rankPct.textContent = rank.pct + "%";
+        els.rankFill.style.width = rank.pct + "%";
+
+        els.crateValuePill.textContent = "Crate Value: $" + crateVal;
+        els.valueBadge.textContent = "LV " + state.crateValueLevel;
+        els.autoBadge.textContent = "LV " + state.autoSorters;
+        els.tierBadge.textContent = "TIER " + (state.unlockedTierIndex + 1) + "/" + CRATE_TIERS.length;
+
+        els.valueFill.style.width = Math.min(100, (state.crateValueLevel % 10) * 10 || 10) + "%";
+        els.autoFill.style.width = Math.min(100, state.autoSorters * 10) + "%";
+        els.tierFill.style.width = Math.round(((state.unlockedTierIndex + 1) / CRATE_TIERS.length) * 100) + "%";
+
+        els.dispatchSub.textContent = state.readyCrates > 0 ? "Send convoy (+$" + crateVal + ")" : "Process crate first";
+        els.dispatchBtn.disabled = state.readyCrates <= 0;
+
+        els.upgradeValueBtn.textContent = "Upgrade Crate Value ($" + valCost + ")";
+        els.upgradeValueBtn.disabled = state.cash < valCost;
+
+        els.buyAutoBtn.textContent = "Buy Auto-Sorter ($" + autoCost + ")";
+        els.buyAutoBtn.disabled = state.cash < autoCost;
+
+        if (nextTier) {
+          els.nextTierDesc.textContent = `Unlocks ${nextTier.name} crates (${nextTier.mult.toFixed(1)}x payout).`;
+          els.unlockTierBtn.textContent = `Unlock ${nextTier.name} Tier ($${nextTier.unlockCost})`;
+          els.unlockTierBtn.disabled = state.cash < nextTier.unlockCost;
+        } else {
+          els.nextTierDesc.textContent = "All 4 industrial cargo tiers unlocked.";
+          els.unlockTierBtn.textContent = "ALL TIERS UNLOCKED";
+          els.unlockTierBtn.disabled = true;
+        }
+
+        els.soundBtn.textContent = state.soundEnabled ? "SFX ON" : "SFX OFF";
+        els.boost2xBtn.textContent = state.boost2x ? "2X ACTIVE" : "Toggle 2x";
+        els.shopBtn.classList.toggle("active-boost", state.boost2x);
+
+        renderTierSelector();
+      }
+
+      function processCrate(silent = false) {
+        if (state.readyCrates >= MAX_READY_CRATES) return false;
+        const tier = getSelectedTier();
+        state.readyCrates += 1;
+        state.cratesProcessed += 1;
+        saveState();
+        renderUI();
+        triggerAchievement("first_process");
+        if (!silent) playSound("process");
+        flyingCrates.push({
+          startX: canvasWidth * 0.22,
+          startY: canvasHeight * 0.56,
+          targetX: canvasWidth * 0.52,
+          targetY: canvasHeight * 0.62,
+          t: 0,
+          color: tier.color,
+          stroke: tier.stroke,
+          rewardText: null,
+        });
+        return true;
+      }
+
+      function dispatchCrate(silent = false) {
+        if (state.readyCrates <= 0) return false;
+        const tier = getSelectedTier();
+        const reward = getCrateValue();
+        state.readyCrates -= 1;
+        state.dispatched += 1;
+        state.cash += reward;
+        state.profits += reward;
+        saveState();
+        renderUI();
+        triggerAchievement("first_dispatch");
+        if (state.cash >= 1000) triggerAchievement("cash_1000");
+        if (!silent) playSound("dispatch");
+        flyingCrates.push({
+          startX: canvasWidth * 0.52,
+          startY: canvasHeight * 0.62,
+          targetX: canvasWidth * 0.84,
+          targetY: canvasHeight * 0.58,
+          t: 0,
+          color: tier.color,
+          stroke: tier.stroke,
+          rewardText: "+$" + reward,
+        });
+        return true;
+      }
+
+      els.processBtn.addEventListener("click", () => processCrate(false));
+      els.dispatchBtn.addEventListener("click", () => dispatchCrate(false));
+
+      els.upgradeValueBtn.addEventListener("click", () => {
+        const cost = getValueUpgradeCost();
+        if (state.cash < cost) return;
+        state.cash -= cost;
+        state.crateValueLevel += 1;
+        saveState();
+        renderUI();
+        triggerAchievement("first_upgrade");
+        playSound("upgrade");
+      });
+
+      els.buyAutoBtn.addEventListener("click", () => {
+        const cost = getAutoSorterCost();
+        if (state.cash < cost) return;
+        state.cash -= cost;
+        state.autoSorters += 1;
+        saveState();
+        renderUI();
+        triggerAchievement("first_auto");
+        playSound("upgrade");
+      });
+
+      els.unlockTierBtn.addEventListener("click", () => {
+        const nextTier = getNextTierInfo();
+        if (!nextTier || state.cash < nextTier.unlockCost) return;
+        state.cash -= nextTier.unlockCost;
+        state.unlockedTierIndex = nextTier.index;
+        state.selectedTierIndex = nextTier.index;
+        saveState();
+        renderUI();
+        triggerAchievement("tier_unlock");
+        playSound("tier");
+      });
+
+      els.canvas.addEventListener("pointerdown", () => {
+        if (state.readyCrates > 0) dispatchCrate(false);
+        else processCrate(false);
+      });
+
+      els.soundBtn.addEventListener("click", () => {
+        state.soundEnabled = !state.soundEnabled;
+        saveState();
+        renderUI();
+        if (state.soundEnabled) playSound("click");
+      });
+
+      els.shopBtn.addEventListener("click", () => {
+        playSound("click");
+        els.shopModal.classList.remove("hidden");
+      });
+      els.closeShopBtn.addEventListener("click", () => {
+        playSound("click");
+        els.shopModal.classList.add("hidden");
+      });
+      els.shopModal.addEventListener("click", (e) => {
+        if (e.target === els.shopModal) els.shopModal.classList.add("hidden");
+      });
+
+      els.boost2xBtn.addEventListener("click", () => {
+        state.boost2x = !state.boost2x;
+        saveState();
+        renderUI();
+        playSound("upgrade");
+      });
+
+      els.grant500Btn.addEventListener("click", () => {
+        state.cash += 500;
+        state.profits += 500;
+        saveState();
+        renderUI();
+        playSound("upgrade");
+        if (state.cash >= 1000) triggerAchievement("cash_1000");
+      });
+
+      els.resetGameBtn.addEventListener("click", () => {
+        state = createDefaultState();
+        saveState();
+        renderUI();
+        els.shopModal.classList.add("hidden");
+        playSound("click");
+      });
+
+      setInterval(() => {
+        if (state.autoSorters <= 0) return;
+        const ops = Math.min(state.autoSorters, 4);
+        for (let i = 0; i < ops; i++) {
+          if (state.readyCrates < MAX_READY_CRATES) processCrate(true);
+          if (state.readyCrates > 0) dispatchCrate(true);
+        }
+      }, 1800);
+
+      const ctx = els.canvas.getContext("2d");
+      let truckX = -75;
+      let forkliftX = 0.25;
+      let forkliftDir = 1;
+
+      function resizeYardCanvas() {
+        const rect = els.canvas.getBoundingClientRect();
+        canvasWidth = Math.max(260, Math.floor(rect.width));
+        canvasHeight = Math.max(150, Math.floor(rect.height));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        els.canvas.width = canvasWidth * dpr;
+        els.canvas.height = canvasHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener("resize", resizeYardCanvas);
+      resizeYardCanvas();
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        forkliftX += forkliftDir * dt * 0.12;
+        if (forkliftX > 0.56) { forkliftX = 0.56; forkliftDir = -1; }
+        else if (forkliftX < 0.24) { forkliftX = 0.24; forkliftDir = 1; }
+
+        truckX += (state.dispatched > 0 ? 78 : 42) * dt;
+        if (truckX > canvasWidth + 70) truckX = -75;
+
+        const w = canvasWidth;
+        const h = canvasHeight;
+        const groundY = h * 0.52;
+        const activeTier = getSelectedTier();
+
+        ctx.fillStyle = "#121721";
+        ctx.fillRect(0, 0, w, groundY);
+        ctx.fillStyle = "#19202d";
+        ctx.fillRect(0, groundY, w, h - groundY);
+
+        ctx.fillStyle = "#1d2432";
+        ctx.fillRect(14, 18, Math.min(165, w * 0.44), 56);
+        ctx.fillStyle = activeTier.color;
+        ctx.fillRect(22, 34, Math.min(145, w * 0.38), 4);
+
+        ctx.fillStyle = "#b45309";
+        ctx.fillRect(w - 72, 30, 52, 16);
+        ctx.fillStyle = "#1e3a5f";
+        ctx.fillRect(w - 128, 30, 50, 16);
+
+        const bayY = groundY + 14;
+        ctx.fillStyle = "rgba(37, 99, 235, 0.2)";
+        ctx.fillRect(14, bayY, w * 0.28, 28);
+        ctx.fillStyle = "rgba(255, 106, 0, 0.2)";
+        ctx.fillRect(w * 0.68, bayY, w * 0.28 - 14, 28);
+
+        ctx.font = "800 9px system-ui, sans-serif";
+        ctx.fillStyle = "#93c5fd";
+        ctx.fillText("BAY 01 • RECEIVE", 18, bayY + 12);
+        ctx.fillStyle = "#fdba74";
+        ctx.fillText("BAY 02 • DISPATCH", w * 0.68 + 4, bayY + 12);
+
+        const vis = Math.min(state.readyCrates, 6);
+        for (let i = 0; i < vis; i++) {
+          ctx.fillStyle = activeTier.color;
+          ctx.strokeStyle = activeTier.stroke;
+          ctx.lineWidth = 1;
+          const bx = w * 0.38 + (i % 3) * 18;
+          const by = bayY + 5 + Math.floor(i / 3) * 13;
+          ctx.fillRect(bx, by, 12, 10);
+          ctx.strokeRect(bx, by, 12, 10);
+        }
+
+        const fx = w * forkliftX;
+        const fy = groundY + 42;
+        ctx.fillStyle = "#ff6a00";
+        ctx.fillRect(fx, fy, 20, 10);
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillRect(fx + 20, fy - 4, 3, 14);
+
+        const ty = groundY + 58;
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(truckX, ty, 38, 12);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillRect(truckX + 39, ty + 2, 12, 10);
+
+        for (let i = flyingCrates.length - 1; i >= 0; i--) {
+          const fc = flyingCrates[i];
+          fc.t = Math.min(1, fc.t + dt * 2.8);
+          const x = fc.startX + (fc.targetX - fc.startX) * fc.t;
+          const y = fc.startY + (fc.targetY - fc.startY) * fc.t - Math.sin(fc.t * Math.PI) * 18;
+          ctx.fillStyle = fc.color || "#ff852e";
+          ctx.strokeStyle = fc.stroke || "#fff7ed";
+          ctx.lineWidth = 1.2;
+          ctx.fillRect(x - 6, y - 6, 12, 12);
+          ctx.strokeRect(x - 6, y - 6, 12, 12);
+          if (fc.t >= 1) {
+            if (fc.rewardText) cashPopups.push({ x: fc.targetX, y: fc.targetY - 10, text: fc.rewardText, alpha: 1 });
+            flyingCrates.splice(i, 1);
+          }
+        }
+
+        for (let i = cashPopups.length - 1; i >= 0; i--) {
+          const p = cashPopups[i];
+          p.y -= 22 * dt;
+          p.alpha -= dt * 1.1;
+          if (p.alpha <= 0) { cashPopups.splice(i, 1); continue; }
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.font = "900 13px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#4ade80";
+          ctx.fillText(p.text, p.x, p.y);
+          ctx.restore();
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      renderUI();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
