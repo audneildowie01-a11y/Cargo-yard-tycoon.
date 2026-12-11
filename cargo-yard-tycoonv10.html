@@ -1,0 +1,2143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cargo Yard Tycoon V10 — Ultimate 3D Logistics Empire</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <style>
+    :root {
+      --bg-0: #060b19;
+      --bg-1: #0c152b;
+      --panel: rgba(11, 20, 40, 0.88);
+      --panel-soft: rgba(17, 30, 58, 0.78);
+      --border: rgba(125, 211, 252, 0.22);
+      --accent: #38bdf8;
+      --accent-2: #f97316;
+      --ok: #22c55e;
+      --warn: #eab308;
+      --bad: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-0);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      user-select: none;
+    }
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      touch-action: none;
+      z-index: 1;
+    }
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px;
+      gap: 8px;
+    }
+    .pointer-on { pointer-events: auto; }
+    .glass {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+    }
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      color: #041022;
+      font-weight: 900;
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 9px;
+      letter-spacing: 0.04em;
+    }
+    .brand-title {
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .kpi-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .kpi {
+      background: var(--panel-soft);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px;
+      padding: 5px 10px;
+      min-width: 82px;
+    }
+    .kpi-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .kpi-val {
+      font-size: 13px;
+  font-weight: 800;
+      color: #e2e8f0;
+    }
+    .kpi-val.pos { color: #4ade80; }
+    .kpi-val.warn { color: #facc15; }
+    .kpi-val.bad { color: #f87171; }
+
+    .middle-row {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .drawer {
+      width: min(460px, 96vw);
+      max-height: 100%;
+      overflow-y: auto;
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .drawer.open { display: flex; }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      padding-bottom: 8px;
+    }
+    .drawer-title {
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .cam-dock {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px;
+      margin-left: auto;
+    }
+    .cam-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .bottom-dock {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ticker-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+    .ticker-msg {
+      color: #bae6fd;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+    .ticker-time {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px 8px;
+      scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #051122;
+      background: var(--accent);
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.orange { background: var(--accent-2); color: #07101d; }
+    button.green { background: var(--ok); color: #05180c; }
+    button.red { background: var(--bad); color: #fff; }
+    button.ghost {
+      background: rgba(30, 41, 59, 0.85);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    button.ghost.active-mode {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: var(--accent);
+      color: #7dd3fc;
+    }
+    button.tab-btn {
+      background: rgba(15, 23, 42, 0.82);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      padding: 9px 12px;
+    }
+    button.tab-btn.active {
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      color: #041022;
+      border-color: transparent;
+    }
+    button.sm { padding: 6px 9px; font-size: 11px; border-radius: 8px; }
+
+    .card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-title { font-weight: 800; font-size: 13px; }
+    .card-meta { font-size: 11px; color: var(--muted); }
+    .pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .pill.ok { background: rgba(34, 197, 94, 0.16); color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
+    .pill.warn { background: rgba(234, 179, 8, 0.16); color: #fde047; border-color: rgba(234, 179, 8, 0.35); }
+    .pill.bad { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .bar-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.9);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      transition: width 0.2s ease;
+    }
+    select, input[type="range"] {
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .fin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+    .fin-table th, .fin-table td {
+      padding: 6px 6px;
+      text-align: right;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .fin-table th:first-child, .fin-table td:first-child {
+      text-align: left;
+    }
+    .fin-table th {
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 10px;
+    }
+    .chart-wrap {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 76px;
+      padding: 6px 4px 2px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .chart-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      min-width: 0;
+    }
+    .chart-bars {
+      width: 100%;
+      height: 54px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 2px;
+    }
+    .chart-bar-rev {
+      width: 44%;
+      background: #22c55e;
+      border-radius: 3px 3px 0 0;
+      min-height: 2px;
+    }
+    .chart-bar-exp {
+      width: 44%;
+      background: #ef4444;
+      border-radius: 3px 3px 0 0;
+      min-height: 2px;
+    }
+    .chart-lbl {
+      font-size: 9px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    @media (max-width: 600px) {
+      .kpi { min-width: 72px; padding: 4px 8px; }
+      .kpi-val { font-size: 12px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="viewport"></canvas>
+
+  <div class="hud-layer">
+    <header class="top-bar glass pointer-on">
+      <div class="brand-block">
+        <div class="brand-badge">CYT V10</div>
+        <div>
+          <div class="brand-title">Cargo Yard Tycoon V10</div>
+          <div id="ui-tier-sub" class="brand-sub">Level 1: Startup Depot</div>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi">
+          <div class="kpi-label">Cash</div>
+          <div id="ui-cash" class="kpi-val pos">$25,000</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Stock / Cap</div>
+          <div id="ui-stock" class="kpi-val">40 / 120</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Loading Bays</div>
+          <div id="ui-bays" class="kpi-val">0 / 2</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Reputation</div>
+          <div id="ui-rep" class="kpi-val">85%</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Net Profit</div>
+          <div id="ui-net" class="kpi-val">$0</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="middle-row">
+      <aside id="drawer" class="drawer glass pointer-on" aria-live="polite"></aside>
+
+      <div class="cam-dock glass pointer-on" title="Camera Views & Touch Controls">
+        <div class="cam-label">Camera</div>
+        <button class="ghost sm active-mode" id="btn-touch-mode">Touch: Orbit</button>
+        <button class="ghost sm" data-cam="overview">Overview</button>
+        <button class="ghost sm" data-cam="warehouse">Warehouse</button>
+        <button class="ghost sm" data-cam="dispatch">Dispatch</button>
+        <button class="ghost sm" data-cam="follow">Follow Truck</button>
+        <button class="ghost sm" id="btn-cycle-tod">Time: Day</button>
+      </div>
+    </div>
+
+    <div class="bottom-dock">
+      <div class="ticker-bar glass pointer-on">
+        <div id="ui-ticker" class="ticker-msg">Welcome to Cargo Yard Tycoon V10. Accept a contract and dispatch a truck.</div>
+        <div id="ui-clock" class="ticker-time">Day 1 • 08:00</div>
+      </div>
+
+      <nav class="nav-tabs glass pointer-on" role="tablist">
+        <button class="tab-btn active" data-tab="yard">Yard Live</button>
+        <button class="tab-btn" data-tab="contracts">Contracts</button>
+        <button class="tab-btn" data-tab="dispatch">Dispatch</button>
+        <button class="tab-btn" data-tab="warehouse">Warehouse</button>
+        <button class="tab-btn" data-tab="fleet">Fleet</button>
+        <button class="tab-btn" data-tab="employees">Employees</button>
+        <button class="tab-btn" data-tab="upgrades">Upgrades</button>
+        <button class="tab-btn" data-tab="finance">Finance</button>
+        <button class="tab-btn" data-tab="settings">Save &amp; Audio</button>
+      </nav>
+    </div>
+  </div>
+    <script>
+    const STORAGE_KEY = 'cyt_ultimate_edition_v1';
+    const SAVE_SCHEMA_VERSION = 10;
+    const QUALITY_PRESETS = ['LOW', 'MEDIUM', 'HIGH'];
+    const TIME_MODES = ['DAY', 'SUNSET', 'NIGHT', 'SUNRISE'];
+
+    const BUSINESS_TIERS = [
+      { level: 1, name: 'Startup Depot', minRevenue: 0, maxBays: 2, maxFleet: 4, maxStaff: 6, repBonus: 0 },
+      { level: 2, name: 'Growing Logistics Company', minRevenue: 12000, maxBays: 3, maxFleet: 6, maxStaff: 10, repBonus: 2 },
+      { level: 3, name: 'Regional Distribution Centre', minRevenue: 35000, maxBays: 4, maxFleet: 8, maxStaff: 15, repBonus: 4 },
+      { level: 4, name: 'National Logistics Operator', minRevenue: 80000, maxBays: 5, maxFleet: 11, maxStaff: 22, repBonus: 6 },
+      { level: 5, name: 'Logistics Empire', minRevenue: 160000, maxBays: 6, maxFleet: 15, maxStaff: 30, repBonus: 10 }
+    ];
+
+    const VEHICLE_CATALOG = [
+      { id: 'van_lite', name: 'Sprinter Express Van', role: 'Light Delivery Van', capacity: 8, fuelRate: 0.45, speed: 15, price: 6500, unlockLevel: 1, color: 0x38bdf8, trailer: false },
+      { id: 'rigid_12t', name: 'MetroBox 12T Rigid', role: 'Rigid Delivery Truck', capacity: 16, fuelRate: 0.85, speed: 12.5, price: 14500, unlockLevel: 1, color: 0x22c55e, trailer: false },
+      { id: 'med_18t', name: 'CargoPro 18T Medium', role: 'Medium Truck', capacity: 24, fuelRate: 1.15, speed: 11.5, price: 24000, unlockLevel: 2, color: 0xf97316, trailer: false },
+      { id: 'tractor_40t', name: 'TitanHaul Tractor', role: 'Heavy Tractor Unit', capacity: 36, fuelRate: 1.65, speed: 10.5, price: 38000, unlockLevel: 2, color: 0x6366f1, trailer: true },
+      { id: 'artic_reefer', name: 'ArcticLink Articulated', role: 'Articulated Truck w/ Trailer', capacity: 48, fuelRate: 1.95, speed: 10.0, price: 54000, unlockLevel: 3, color: 0x06b6d4, trailer: true }
+    ];
+
+    const ROLE_DEFS = {
+      DRIVER: { label: 'Driver', baseSalary: 140, productivity: 1.15 },
+      FORKLIFT: { label: 'Forklift Operator', baseSalary: 125, productivity: 1.25 },
+      WAREHOUSE: { label: 'Warehouse Worker', baseSalary: 105, productivity: 1.15 },
+      SUPERVISOR: { label: 'Shift Supervisor', baseSalary: 185, productivity: 1.20 },
+      SECURITY: { label: 'Yard Security', baseSalary: 110, productivity: 1.10 }
+    };
+
+    const CONTRACT_TEMPLATES = [
+      { id: 'c_fmcg_local', client: 'SunBasket FMCG (Local)', sector: 'FMCG', distanceKm: 18, cargo: 8, payout: 2400, durationSec: 18, urgent: false, recurring: true, minLevel: 1 },
+      { id: 'c_retail_metro', client: 'UrbanMart Retail (Regional)', sector: 'Retail', distanceKm: 42, cargo: 16, payout: 4800, durationSec: 26, urgent: false, recurring: true, minLevel: 1 },
+      { id: 'c_ecom_flash', client: 'SwiftCart E-Commerce (Urgent)', sector: 'E-Commerce', distanceKm: 28, cargo: 12, payout: 4300, durationSec: 15, urgent: true, recurring: false, minLevel: 1 },
+      { id: 'c_mfg_heavy', client: 'Highveld Steel & Mfg', sector: 'Manufacturing', distanceKm: 75, cargo: 28, payout: 9600, durationSec: 34, urgent: false, recurring: true, minLevel: 2 },
+      { id: 'c_auto_corp', client: 'ApexDrive Automotive Fleet', sector: 'Automotive', distanceKm: 110, cargo: 40, payout: 15200, durationSec: 42, urgent: true, recurring: true, minLevel: 3 }
+    ];
+
+    const UPGRADE_CATALOG = [
+      { id: 'wh_cap', name: 'Pallet Racking Expansion', desc: '+45 Warehouse Storage Capacity', baseCost: 6500, step: 45, maxRank: 8 },
+      { id: 'dock_bay', name: 'Automated Loading Bay', desc: '+1 Exclusive Loading Bay (up to tier cap)', baseCost: 9000, step: 1, maxRank: 4 },
+      { id: 'fk_fleet', name: 'High-Lift Electric Forklifts', desc: '+22% Forklift Loading & Staging Speed', baseCost: 7500, step: 0.22, maxRank: 5 },
+      { id: 'yard_ops', name: 'Control Tower & Yard Paving', desc: '+15% Truck Turnaround & Lower Fuel Burn', baseCost: 8500, step: 0.15, maxRank: 5 },
+      { id: 'land_exp', name: 'Adjacent Yard Land Acquisition', desc: 'Expands Yard Perimeter & unlocks premium contracts', baseCost: 14000, step: 1, maxRank: 4 }
+    ];
+
+    const AudioEngine = {
+      ctx: null,
+      sfxEnabled: true,
+      ambientEnabled: false,
+      ambientGain: null,
+      ambientOsc: null,
+      volume: 0.55,
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      },
+
+      tone(freq = 440, duration = 0.12, type = 'sine', gainPeak = 0.12) {
+        if (!this.sfxEnabled || this.volume <= 0) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, gainPeak * this.volume), now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      },
+
+      playUi() { this.tone(620, 0.06, 'triangle', 0.08); },
+      playDispatch() {
+        this.tone(440, 0.09, 'sine', 0.12);
+        setTimeout(() => this.tone(660, 0.14, 'sine', 0.12), 95);
+      },
+      playLoad() { this.tone(260, 0.11, 'sawtooth', 0.07); },
+      playReverseBeep() { this.tone(880, 0.08, 'square', 0.04); },
+      playCash() {
+        this.tone(523.25, 0.09, 'triangle', 0.12);
+        setTimeout(() => this.tone(783.99, 0.16, 'triangle', 0.12), 80);
+      },
+      playAlert() { this.tone(210, 0.18, 'sawtooth', 0.09); },
+
+      syncAmbient() {
+        if (!this.ambientEnabled || !this.sfxEnabled || this.volume <= 0) {
+          if (this.ambientGain && this.ctx) {
+            this.ambientGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.15);
+          }
+          return;
+        }
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        if (!this.ambientOsc) {
+          this.ambientOsc = ctx.createOscillator();
+          this.ambientGain = ctx.createGain();
+          this.ambientOsc.type = 'sine';
+          this.ambientOsc.frequency.setValueAtTime(68, ctx.currentTime);
+          this.ambientGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+          this.ambientOsc.connect(this.ambientGain);
+          this.ambientGain.connect(ctx.destination);
+          this.ambientOsc.start();
+        }
+        this.ambientGain.gain.setTargetAtTime(0.03 * this.volume, ctx.currentTime, 0.25);
+      }
+    };
+
+    function createInitialState() {
+      return {
+        version: SAVE_SCHEMA_VERSION,
+        day: 1,
+        timeOfDaySec: 8 * 3600,
+        timeMode: 'DAY',
+        cash: 25000,
+        startingCapital: 25000,
+        reputation: 85,
+        customerSatisfaction: 90,
+        stock: 40,
+        reservedStock: 0,
+        stagedStock: 0,
+        warehouseCapacity: 120,
+        dockBays: 2,
+        qualityPreset: 'HIGH',
+        activeTab: 'yard',
+        cameraMode: 'overview',
+        followedVehicleId: null,
+        achievements: ['FIRST_DEPOT'],
+        ledger: {
+          totalRevenue: 0,
+          totalExpenses: 0,
+          payroll: 0,
+          fuel: 0,
+          maintenance: 0,
+          vehiclePurchases: 0,
+          upgrades: 0,
+          stockPurchases: 0
+        },
+        history: [
+          { label: 'Day 1', revenue: 0, expenses: 0, net: 0 }
+        ],
+        upgrades: {
+          wh_cap: 0,
+          dock_bay: 0,
+          fk_fleet: 0,
+          yard_ops: 0,
+          land_exp: 0
+        },
+        employees: [
+          { id: 'emp_1', name: 'Thabo Mokoena', role: 'DRIVER', salary: 140, status: 'IDLE', efficiency: 1.05 },
+          { id: 'emp_2', name: 'Lerato Nkosi', role: 'FORKLIFT', salary: 125, status: 'WORKING', efficiency: 1.10 },
+          { id: 'emp_3', name: 'Pieter van Wyk', role: 'WAREHOUSE', salary: 105, status: 'WORKING', efficiency: 1.0 },
+          { id: 'emp_4', name: 'Zanele Dlamini', role: 'SUPERVISOR', salary: 185, status: 'WORKING', efficiency: 1.12 }
+        ],
+        vehicles: [
+          { id: 'veh_1', catalogId: 'van_lite', name: 'Sprinter Express Van #1', condition: 98, fuelLevel: 92, driverId: 'emp_1', status: 'IDLE', assignedRunId: null },
+          { id: 'veh_2', catalogId: 'rigid_12t', name: 'MetroBox 12T Rigid #2', condition: 95, fuelLevel: 88, driverId: null, status: 'IDLE', assignedRunId: null }
+        ],
+        availableContracts: [
+          Object.assign({}, CONTRACT_TEMPLATES[0], { uid: 'ct_init_1', deadlineSec: 140 }),
+          Object.assign({}, CONTRACT_TEMPLATES[1], { uid: 'ct_init_2', deadlineSec: 180 }),
+          Object.assign({}, CONTRACT_TEMPLATES[2], { uid: 'ct_init_3', deadlineSec: 110 })
+        ],
+        activeRuns: [],
+        completedDeliveries: 0,
+        failedDeliveries: 0,
+        lastMessage: 'Cargo Yard Tycoon V10 online. Inspect the yard or accept a contract.'
+      };
+    }
+
+    function migrateSaveData(raw) {
+      const base = createInitialState();
+      if (!raw || typeof raw !== 'object') return base;
+
+      const merged = Object.assign({}, base, raw);
+      merged.version = SAVE_SCHEMA_VERSION;
+      merged.cash = Number.isFinite(Number(raw.cash)) ? Number(raw.cash) : base.cash;
+      merged.startingCapital = Number.isFinite(Number(raw.startingCapital)) ? Number(raw.startingCapital) : base.startingCapital;
+      merged.reputation = Math.max(0, Math.min(100, Number.isFinite(Number(raw.reputation)) ? Number(raw.reputation) : base.reputation));
+      merged.customerSatisfaction = Math.max(0, Math.min(100, Number.isFinite(Number(raw.customerSatisfaction)) ? Number(raw.customerSatisfaction) : base.customerSatisfaction));
+      merged.warehouseCapacity = Math.max(60, Number(raw.warehouseCapacity) || base.warehouseCapacity);
+      merged.stock = Math.max(0, Math.min(merged.warehouseCapacity, Number(raw.stock) || 0));
+      merged.reservedStock = Math.max(0, Number(raw.reservedStock) || 0);
+      merged.stagedStock = Math.max(0, Number(raw.stagedStock) || 0);
+      merged.dockBays = Math.max(1, Math.min(6, Number(raw.dockBays) || base.dockBays));
+      merged.qualityPreset = QUALITY_PRESETS.includes(raw.qualityPreset) ? raw.qualityPreset : 'HIGH';
+      merged.timeMode = TIME_MODES.includes(raw.timeMode) ? raw.timeMode : 'DAY';
+
+      merged.ledger = Object.assign({}, base.ledger, raw.ledger && typeof raw.ledger === 'object' ? raw.ledger : {});
+      merged.upgrades = Object.assign({}, base.upgrades, raw.upgrades && typeof raw.upgrades === 'object' ? raw.upgrades : {});
+      merged.employees = Array.isArray(raw.employees) && raw.employees.length > 0 ? raw.employees : base.employees;
+      merged.vehicles = Array.isArray(raw.vehicles) && raw.vehicles.length > 0 ? raw.vehicles : base.vehicles;
+      merged.availableContracts = Array.isArray(raw.availableContracts) ? raw.availableContracts : base.availableContracts;
+      merged.activeRuns = Array.isArray(raw.activeRuns) ? raw.activeRuns : [];
+      merged.history = Array.isArray(raw.history) && raw.history.length > 0 ? raw.history : base.history;
+      merged.achievements = Array.isArray(raw.achievements) ? raw.achievements : base.achievements;
+
+      const activeRunIds = new Set(merged.activeRuns.map(r => r.id));
+      merged.vehicles.forEach(v => {
+        if (v.assignedRunId && !activeRunIds.has(v.assignedRunId)) {
+          v.assignedRunId = null;
+          v.status = 'IDLE';
+        }
+      });
+
+      return merged;
+    }
+
+    function loadGameState() {
+      try {
+        const rawText = localStorage.getItem(STORAGE_KEY);
+        if (!rawText) return createInitialState();
+        const parsed = JSON.parse(rawText);
+        return migrateSaveData(parsed);
+      } catch (err) {
+        console.warn('Save load recovery triggered:', err);
+        return createInitialState();
+      }
+    }
+
+    let game = loadGameState();
+
+    function saveGameState(silent = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(game));
+        if (!silent) setTicker('Game progress saved to localStorage.');
+      } catch (err) {
+        console.warn('Save failed:', err);
+      }
+    }
+
+    function setTicker(msg) {
+      game.lastMessage = msg;
+      const el = document.getElementById('ui-ticker');
+      if (el) el.textContent = msg;
+    }
+
+    function getBusinessTier() {
+      const rev = game.ledger.totalRevenue || 0;
+      let current = BUSINESS_TIERS[0];
+      for (const tier of BUSINESS_TIERS) {
+        if (rev >= tier.minRevenue) current = tier;
+      }
+      return current;
+    }
+
+    function getCatalogItem(catalogId) {
+      return VEHICLE_CATALOG.find(v => v.id === catalogId) || VEHICLE_CATALOG[0];
+    }
+
+    function getEmployeeById(empId) {
+      return game.employees.find(e => e.id === empId) || null;
+    }
+
+    function recordExpense(amount, bucket) {
+      const amt = Math.max(0, Number(amount) || 0);
+      game.cash -= amt;
+      game.ledger.totalExpenses += amt;
+      if (bucket && Object.prototype.hasOwnProperty.call(game.ledger, bucket)) {
+        game.ledger[bucket] += amt;
+      }
+      const today = game.history[game.history.length - 1];
+      if (today) {
+        today.expenses += amt;
+        today.net = today.revenue - today.expenses;
+      }
+    }
+
+    function recordRevenue(amount) {
+      const amt = Math.max(0, Number(amount) || 0);
+      game.cash += amt;
+      game.ledger.totalRevenue += amt;
+      const today = game.history[game.history.length - 1];
+      if (today) {
+        today.revenue += amt;
+        today.net = today.revenue - today.expenses;
+      }
+      checkAchievements();
+    }
+
+    function checkAchievements() {
+      const unlock = (code, label) => {
+        if (!game.achievements.includes(code)) {
+          game.achievements.push(code);
+          AudioEngine.playCash();
+          setTicker('Achievement unlocked: ' + label + '!');
+        }
+      };
+      if (game.completedDeliveries >= 1) unlock('FIRST_DELIVERY', 'First Mile Delivered');
+      if (game.completedDeliveries >= 10) unlock('TEN_DELIVERIES', 'Regional Haulers (10 Deliveries)');
+      if (game.vehicles.length >= 4) unlock('FLEET_FOUR', 'Growing Fleet (4 Vehicles)');
+      if (getBusinessTier().level >= 3) unlock('REGIONAL_HUB', 'Regional Distribution Centre');
+    }
+
+    function allocateExclusiveDockBay() {
+      const tier = getBusinessTier();
+      const maxAllowedBays = Math.min(game.dockBays, tier.maxBays);
+      const occupied = new Set(
+        game.activeRuns
+          .filter(r => r.bayIndex !== null && r.bayIndex !== undefined && ['ARRIVING', 'REVERSING', 'LOADING'].includes(r.phase))
+          .map(r => r.bayIndex)
+      );
+      for (let i = 0; i < maxAllowedBays; i++) {
+        if (!occupied.has(i)) return i;
+      }
+      return -1;
+    }
+
+    function refillContractBoard() {
+      const tier = getBusinessTier();
+      while (game.availableContracts.length < 4) {
+        const eligible = CONTRACT_TEMPLATES.filter(t => t.minLevel <= tier.level);
+        const tpl = eligible[Math.floor(Math.random() * eligible.length)];
+        game.availableContracts.push(Object.assign({}, tpl, {
+          uid: 'ct_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          deadlineSec: Math.max(70, tpl.durationSec * 4)
+        }));
+      }
+    }
+
+    function acceptContract(contractUid) {
+      const idx = game.availableContracts.findIndex(c => c.uid === contractUid);
+      if (idx === -1) return;
+      const contract = game.availableContracts[idx];
+
+      const totalAvailable = game.stock + game.stagedStock;
+      if (totalAvailable < contract.cargo) {
+        setTicker('Insufficient warehouse stock (' + totalAvailable + '/' + contract.cargo + '). Receive more stock first.');
+        AudioEngine.playAlert();
+        return;
+      }
+
+      const idleVehicles = game.vehicles.filter(v => v.status === 'IDLE' && !v.assignedRunId);
+      if (idleVehicles.length === 0) {
+        setTicker('No idle vehicle available. Wait for a run or purchase a vehicle in Fleet.');
+        AudioEngine.playAlert();
+        return;
+      }
+
+      idleVehicles.sort((a, b) => getCatalogItem(b.catalogId).capacity - getCatalogItem(a.catalogId).capacity);
+      const chosenVehicle = idleVehicles.find(v => getCatalogItem(v.catalogId).capacity >= contract.cargo) || idleVehicles[0];
+      const spec = getCatalogItem(chosenVehicle.catalogId);
+      const loadQty = Math.min(contract.cargo, spec.capacity, totalAvailable);
+
+      const fromUnreserved = Math.min(game.stock, loadQty);
+      game.stock -= fromUnreserved;
+      const remainingNeeded = loadQty - fromUnreserved;
+      if (remainingNeeded > 0) {
+        game.stagedStock = Math.max(0, game.stagedStock - remainingNeeded);
+      }
+      game.reservedStock += loadQty;
+
+      game.availableContracts.splice(idx, 1);
+      refillContractBoard();
+
+      const bayIndex = allocateExclusiveDockBay();
+      const runId = 'run_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const driver = getEmployeeById(chosenVehicle.driverId);
+      const speedMult = (1 + (game.upgrades.yard_ops || 0) * 0.15) * (driver ? driver.efficiency : 1.0);
+
+      const newRun = {
+        id: runId,
+        client: contract.client,
+        sector: contract.sector,
+        distanceKm: contract.distanceKm,
+        payout: contract.payout,
+        cargoQty: loadQty,
+        loadedQty: 0,
+        vehicleId: chosenVehicle.id,
+        driverName: driver ? driver.name : 'Auto-Pilot Crew',
+        bayIndex: bayIndex >= 0 ? bayIndex : null,
+        phase: bayIndex >= 0 ? 'PICKING' : 'QUEUED_BAY',
+        phaseProgress: 0,
+        routeDurationSec: Math.max(10, contract.durationSec / speedMult),
+        deadlineRemaining: contract.deadlineSec,
+        fuelCostEst: Math.round(contract.distanceKm * spec.fuelRate * (1 - (game.upgrades.yard_ops || 0) * 0.08))
+      };
+
+      chosenVehicle.status = 'ASSIGNED';
+      chosenVehicle.assignedRunId = runId;
+      game.activeRuns.push(newRun);
+
+      AudioEngine.playDispatch();
+      setTicker(
+        bayIndex >= 0
+          ? 'Accepted ' + contract.client + ' (' + loadQty + 'u) -> Picking & Dock Bay #' + (bayIndex + 1) + ' allocated.'
+          : 'Accepted ' + contract.client + ' (' + loadQty + 'u) -> Queued waiting for free loading bay.'
+      );
+      saveGameState(true);
+      renderUI();
+    }
+    const canvas = document.getElementById('viewport');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x60a5fa);
+    scene.fog = new THREE.FogExp2(0x93c5fd, 0.0042);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.4, 340);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.95);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.55);
+    sunLight.position.set(42, 58, 34);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 5;
+    sunLight.shadow.camera.far = 175;
+    const sc = 56;
+    sunLight.shadow.camera.left = -sc;
+    sunLight.shadow.camera.right = sc;
+    sunLight.shadow.camera.top = sc;
+    sunLight.shadow.camera.bottom = -sc;
+    scene.add(sunLight);
+
+    function makeAsphaltTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#263042';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 2400; i++) {
+        const v = 32 + ((i * 37) % 24);
+        ctx.fillStyle = 'rgb(' + v + ',' + (v + 6) + ',' + (v + 16) + ')';
+        ctx.fillRect((i * 53) % 256, (i * 97) % 256, 2, 2);
+      }
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([18, 14]);
+      ctx.beginPath();
+      ctx.moveTo(128, 0);
+      ctx.lineTo(128, 256);
+      ctx.stroke();
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(14, 14);
+      return tex;
+    }
+
+    const asphaltTex = makeAsphaltTexture();
+    const groundMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.85, metalness: 0.08 });
+    const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), groundMat);
+    groundMesh.rotation.x = -Math.PI / 2;
+    groundMesh.receiveShadow = true;
+    scene.add(groundMesh);
+
+    const yardSlab = new THREE.Mesh(
+      new THREE.BoxGeometry(84, 0.24, 68),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.78, metalness: 0.12 })
+    );
+    yardSlab.position.set(0, 0.12, -4);
+    yardSlab.receiveShadow = true;
+    scene.add(yardSlab);
+
+    const expansionSlab = new THREE.Mesh(
+      new THREE.BoxGeometry(92, 0.14, 76),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9, metalness: 0.05 })
+    );
+    expansionSlab.position.set(0, 0.07, -4);
+    expansionSlab.receiveShadow = true;
+    expansionSlab.visible = false;
+    scene.add(expansionSlab);
+
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    function buildWarehouseComplex() {
+      const whGroup = new THREE.Group();
+      whGroup.position.set(-14, 0.24, -18);
+
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55, metalness: 0.15 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.35 });
+      const roofMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45, metalness: 0.45 });
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(28, 7.5, 14), wallMat);
+      body.position.set(0, 3.75, 0);
+      body.castShadow = true;
+      body.receiveShadow = true;
+      whGroup.add(body);
+
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(28.4, 1.1, 14.4), trimMat);
+      plinth.position.set(0, 0.55, 0);
+      plinth.receiveShadow = true;
+      whGroup.add(plinth);
+
+      const vaultGeo = new THREE.CylinderGeometry(7.2, 7.2, 28.2, 24, 1, false, 0, Math.PI);
+      vaultGeo.rotateZ(Math.PI / 2);
+      vaultGeo.rotateY(Math.PI / 2);
+      const vault = new THREE.Mesh(vaultGeo, roofMat);
+      vault.scale.set(1, 0.35, 1);
+      vault.position.set(0, 7.5, 0);
+      vault.castShadow = true;
+      whGroup.add(vault);
+
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0x7dd3fc,
+        roughness: 0.12,
+        metalness: 0.1,
+        transmission: 0.45,
+        transparent: true,
+        opacity: 0.78
+      });
+      const officeWing = new THREE.Mesh(new THREE.BoxGeometry(10, 5.2, 7), glassMat);
+      officeWing.position.set(19.5, 2.6, 2.5);
+      officeWing.castShadow = true;
+      whGroup.add(officeWing);
+
+      const officeRoof = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.45, 7.6), trimMat);
+      officeRoof.position.set(19.5, 5.4, 2.5);
+      whGroup.add(officeRoof);
+
+      worldGroup.add(whGroup);
+
+      const gateGroup = new THREE.Group();
+      gateGroup.position.set(0, 0.24, 24);
+      const booth = new THREE.Mesh(
+        new THREE.BoxGeometry(3.4, 3.0, 2.8),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.3 })
+      );
+      booth.position.set(-5.5, 1.5, 0);
+      booth.castShadow = true;
+      const boothGlass = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.2, 2.9), glassMat);
+      boothGlass.position.set(-5.5, 1.85, 0);
+
+      const armPivot = new THREE.Group();
+      armPivot.position.set(-3.2, 1.15, 0);
+      const boomArm = new THREE.Mesh(
+        new THREE.BoxGeometry(6.2, 0.18, 0.18),
+        new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 })
+      );
+      boomArm.position.set(3.1, 0, 0);
+      boomArm.castShadow = true;
+      armPivot.add(boomArm);
+
+      gateGroup.add(booth, boothGlass, armPivot);
+      worldGroup.add(gateGroup);
+      return { armPivot };
+    }
+
+    const gateRig = buildWarehouseComplex();
+
+    const bayRigs = [];
+    for (let i = 0; i < 6; i++) {
+      const bx = -23 + i * 3.6;
+      const bz = -10.8;
+      const bayGroup = new THREE.Group();
+      bayGroup.position.set(bx, 0.24, bz);
+
+      const frame = new THREE.Mesh(
+        new THREE.BoxGeometry(2.7, 3.2, 0.45),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
+      );
+      frame.position.set(0, 1.6, 0);
+      bayGroup.add(frame);
+
+      const shutterDoor = new THREE.Mesh(
+        new THREE.BoxGeometry(2.3, 2.7, 0.25),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.38, metalness: 0.25 })
+      );
+      shutterDoor.position.set(0, 1.45, 0.15);
+      bayGroup.add(shutterDoor);
+
+      const statusBulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0x22c55e })
+      );
+      statusBulb.position.set(0, 3.45, 0.25);
+      bayGroup.add(statusBulb);
+
+      worldGroup.add(bayGroup);
+      bayRigs.push({ group: bayGroup, shutterDoor, statusBulb, bayX: bx, bayZ: bz + 3.6 });
+    }
+
+    const treeCount = 18;
+    const trunkInst = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.25, 0.35, 2.2, 8),
+      new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 }),
+      treeCount
+    );
+    const crownInst = new THREE.InstancedMesh(
+      new THREE.DodecahedronGeometry(1.7, 1),
+      new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.72 }),
+      treeCount
+    );
+    trunkInst.castShadow = true;
+    crownInst.castShadow = true;
+
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < treeCount; i++) {
+      const angle = (i / treeCount) * Math.PI * 2;
+      const rad = 46 + (i % 3) * 4;
+      const tx = Math.cos(angle) * rad;
+      const tz = Math.sin(angle) * rad;
+      dummy.position.set(tx, 1.1, tz);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      trunkInst.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(tx, 2.9, tz);
+      dummy.scale.setScalar(0.9 + (i % 4) * 0.14);
+      dummy.updateMatrix();
+      crownInst.setMatrixAt(i, dummy.matrix);
+    }
+    scene.add(trunkInst, crownInst);
+
+    const forkliftRig = {
+      group: new THREE.Group(),
+      mast: null,
+      forks: null,
+      palletMesh: null
+    };
+    (function buildForklift() {
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 1.25, 2.2),
+        new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.38, metalness: 0.25 })
+      );
+      body.position.set(0, 0.85, 0);
+      body.castShadow = true;
+
+      const cage = new THREE.Mesh(
+        new THREE.BoxGeometry(1.4, 1.1, 1.4),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.5 })
+      );
+      cage.position.set(0, 1.95, -0.15);
+
+      const mast = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 2.5, 0.22),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.6 })
+      );
+      mast.position.set(0, 1.35, 1.22);
+
+      const forks = new THREE.Mesh(
+        new THREE.BoxGeometry(1.05, 0.14, 1.15),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.75 })
+      );
+      forks.position.set(0, 0.35, 1.75);
+
+      const palletMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 0.85, 1.15),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.72 })
+      );
+      palletMesh.position.set(0, 0.82, 1.75);
+      palletMesh.castShadow = true;
+      palletMesh.visible = false;
+
+      const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.28, 12);
+      wheelGeo.rotateZ(Math.PI / 2);
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.85 });
+      const wheelOffsets = [
+        [-0.78, 0.36, 0.85],
+        [0.78, 0.36, 0.85],
+        [-0.72, 0.34, -0.85],
+        [0.72, 0.34, -0.85]
+      ];
+      wheelOffsets.forEach(([wx, wy, wz]) => {
+        const w = new THREE.Mesh(wheelGeo, wheelMat);
+        w.position.set(wx, wy, wz);
+        forkliftRig.group.add(w);
+      });
+
+      forkliftRig.mast = mast;
+      forkliftRig.forks = forks;
+      forkliftRig.palletMesh = palletMesh;
+      forkliftRig.group.add(body, cage, mast, forks, palletMesh);
+      forkliftRig.group.position.set(-14, 0.24, -4.5);
+      scene.add(forkliftRig.group);
+    })();
+
+    const characterMixers = new Map();
+    const animatedCrew = [];
+
+    function registerCharacterMixer(charId, rootObj, clip) {
+      if (characterMixers.has(charId)) return characterMixers.get(charId);
+      const mixer = new THREE.AnimationMixer(rootObj);
+      if (clip) mixer.clipAction(clip).play();
+      characterMixers.set(charId, mixer);
+      return mixer;
+    }
+
+    function createStylizedWorker(id, shirtColor, hatColor, homePos, patrolSpan) {
+      const root = new THREE.Group();
+      root.name = id;
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xfdba74, roughness: 0.55 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.45 });
+      const vestMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+      const hatMat = new THREE.MeshStandardMaterial({ color: hatColor, roughness: 0.35 });
+
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.28, 0.65, 6, 10) : new THREE.CylinderGeometry(0.28, 0.32, 1.05, 12), shirtMat);
+      torso.position.set(0, 1.05, 0);
+      torso.castShadow = true;
+
+      const vest = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.78, 0.42), vestMat);
+      vest.position.set(0, 1.12, 0);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 16), skinMat);
+      head.position.set(0, 1.82, 0);
+      head.castShadow = true;
+
+      const eyeGeo = new THREE.SphereGeometry(0.042, 8, 8);
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+      const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+      leftEye.position.set(-0.09, 1.85, 0.24);
+      const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+      rightEye.position.set(0.09, 1.85, 0.24);
+
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.31, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), hatMat);
+      helmet.position.set(0, 1.88, 0);
+      helmet.castShadow = true;
+
+      const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.62, 0.2), pantsMat);
+      leftLeg.position.set(-0.14, 0.35, 0);
+      const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.62, 0.2), pantsMat);
+      rightLeg.position.set(0.14, 0.35, 0);
+
+      root.add(torso, vest, head, leftEye, rightEye, helmet, leftLeg, rightLeg);
+      root.position.set(homePos[0], 0.24, homePos[1]);
+      scene.add(root);
+
+      const bobTrack = new THREE.VectorKeyframeTrack('.position[y]', [0, 0.45, 0.9], [0.24, 0.34, 0.24]);
+      const clip = new THREE.AnimationClip(id + '_walk', 0.9, [bobTrack]);
+      registerCharacterMixer(id, root, clip);
+
+      animatedCrew.push({
+        id,
+        root,
+        homeX: homePos[0],
+        homeZ: homePos[1],
+        spanX: patrolSpan[0],
+        spanZ: patrolSpan[1],
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    createStylizedWorker('crew_1', 0x38bdf8, 0xfacc15, [-11, -6.5], [4.5, 0]);
+    createStylizedWorker('crew_2', 0x22c55e, 0xf97316, [4, -5.5], [5.0, 1.5]);
+    createStylizedWorker('crew_3', 0xa855f7, 0xffffff, [12, 2.0], [2.5, 3.0]);
+    createStylizedWorker('crew_4', 0xef4444, 0x38bdf8, [-2.5, 21.0], [3.5, 0]);
+
+    const vehicleMeshes = new Map();
+    const gltfLoader = typeof THREE.GLTFLoader === 'function' ? new THREE.GLTFLoader() : null;
+    let externalTruckTemplate = null;
+
+    if (gltfLoader) {
+      gltfLoader.load(
+        './assets/logistics_truck.glb',
+        (gltf) => {
+          if (gltf && gltf.scene) {
+            gltf.scene.traverse(n => { if (n.isMesh) n.castShadow = true; });
+            externalTruckTemplate = gltf.scene;
+          }
+        },
+        undefined,
+        () => {}
+      );
+    }
+
+    function createVehicleMesh(veh) {
+      const spec = getCatalogItem(veh.catalogId);
+      const root = new THREE.Group();
+
+      if (externalTruckTemplate) {
+        const cloned = externalTruckTemplate.clone(true);
+        cloned.scale.setScalar(spec.trailer ? 1.15 : 0.95);
+        root.add(cloned);
+        return root;
+      }
+
+      const cabMat = new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.32, metalness: 0.35 });
+      const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.82 });
+      const cargoMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.48, metalness: 0.12 });
+      const tireMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85 });
+
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.85, 2.1), cabMat);
+      cab.position.set(0, 1.35, 1.7);
+      cab.castShadow = true;
+
+      const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.72, 0.12), glassMat);
+      windshield.position.set(0, 1.65, 2.74);
+
+      const headLightMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      const hlLeft = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.1), headLightMat);
+      hlLeft.position.set(-0.75, 0.82, 2.77);
+      const hlRight = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.1), headLightMat);
+      hlRight.position.set(0.75, 0.82, 2.77);
+
+      const cargoLen = spec.trailer ? 5.2 : 3.4;
+      const cargoZ = spec.trailer ? -1.85 : -0.95;
+      const cargoBox = new THREE.Mesh(new THREE.BoxGeometry(2.35, 2.35, cargoLen), cargoMat);
+      cargoBox.position.set(0, 1.65, cargoZ);
+      cargoBox.castShadow = true;
+
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.28, cargoLen), cabMat);
+      stripe.position.set(0, 1.55, cargoZ);
+
+      root.add(cab, windshield, hlLeft, hlRight, cargoBox, stripe);
+
+      const wheelGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.34, 14);
+      wheelGeo.rotateZ(Math.PI / 2);
+      const wheelCoords = spec.trailer
+        ? [[-1.12, 0.48, 1.9], [1.12, 0.48, 1.9], [-1.12, 0.48, -0.4], [1.12, 0.48, -0.4], [-1.12, 0.48, -3.2], [1.12, 0.48, -3.2]]
+        : [[-1.12, 0.48, 1.7], [1.12, 0.48, 1.7], [-1.12, 0.48, -1.6], [1.12, 0.48, -1.6]];
+
+      wheelCoords.forEach(([wx, wy, wz]) => {
+        const w = new THREE.Mesh(wheelGeo, tireMat);
+        w.position.set(wx, wy, wz);
+        w.castShadow = true;
+        root.add(w);
+      });
+
+      return root;
+    }
+
+    function syncVehicleMeshes() {
+      const existingIds = new Set(game.vehicles.map(v => v.id));
+      vehicleMeshes.forEach((mesh, id) => {
+        if (!existingIds.has(id)) {
+          scene.remove(mesh);
+          vehicleMeshes.delete(id);
+        }
+      });
+
+      game.vehicles.forEach((veh, idx) => {
+        let mesh = vehicleMeshes.get(veh.id);
+        if (!mesh) {
+          mesh = createVehicleMesh(veh);
+          scene.add(mesh);
+          vehicleMeshes.set(veh.id, mesh);
+        }
+        const run = game.activeRuns.find(r => r.id === veh.assignedRunId);
+        if (!run) {
+          const col = idx % 4;
+          const row = Math.floor(idx / 4);
+          mesh.position.set(14 + col * 4.2, 0.24, 11 + row * 7.5);
+          mesh.rotation.y = 0;
+        }
+      });
+    }
+
+    function applyGraphicsAndLighting() {
+      const q = game.qualityPreset;
+      if (q === 'LOW') {
+        renderer.setPixelRatio(1);
+        renderer.shadowMap.enabled = false;
+        sunLight.castShadow = false;
+      } else if (q === 'MEDIUM') {
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.shadowMap.enabled = true;
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.set(1024, 1024);
+      } else {
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.set(2048, 2048);
+      }
+
+      expansionSlab.visible = (game.upgrades.land_exp || 0) > 0 || getBusinessTier().level >= 2;
+
+      const mode = game.timeMode;
+      if (mode === 'NIGHT') {
+        scene.background = new THREE.Color(0x071024);
+        scene.fog.color.setHex(0x0b1630);
+        hemiLight.intensity = 0.45;
+        sunLight.intensity = 0.35;
+        sunLight.color.setHex(0x93c5fd);
+      } else if (mode === 'SUNSET') {
+        scene.background = new THREE.Color(0xf97316);
+        scene.fog.color.setHex(0xfdba74);
+        hemiLight.intensity = 0.78;
+        sunLight.intensity = 1.25;
+        sunLight.color.setHex(0xfb923c);
+        sunLight.position.set(-48, 18, 25);
+      } else if (mode === 'SUNRISE') {
+        scene.background = new THREE.Color(0x93c5fd);
+        scene.fog.color.setHex(0xfde68a);
+        hemiLight.intensity = 0.85;
+        sunLight.intensity = 1.3;
+        sunLight.color.setHex(0xfef08a);
+        sunLight.position.set(48, 22, -20);
+      } else {
+        scene.background = new THREE.Color(0x60a5fa);
+        scene.fog.color.setHex(0x93c5fd);
+        hemiLight.intensity = 0.98;
+        sunLight.intensity = 1.55;
+        sunLight.color.setHex(0xfffbeb);
+        sunLight.position.set(42, 58, 34);
+      }
+    }
+    let camYaw = 0.65, camPitch = 0.62, camDist = 54;
+    let camTarget = new THREE.Vector3(-2, 1.5, 2);
+    let touchControlMode = 'orbit';
+    const activePointers = new Map();
+    let isDragging = false, dragMoved = false, lastX = 0, lastY = 0;
+    let lastPinchDist = null, lastMidX = null, lastMidY = null;
+
+    function panCameraTarget(dx, dy) {
+      game.cameraMode = 'free';
+      const panScale = camDist * 0.0016;
+      const forwardX = -Math.sin(camYaw);
+      const forwardZ = -Math.cos(camYaw);
+      const rightX = Math.cos(camYaw);
+      const rightZ = -Math.sin(camYaw);
+
+      camTarget.x -= (rightX * dx - forwardX * dy) * panScale;
+      camTarget.z -= (rightZ * dx - forwardZ * dy) * panScale;
+      camTarget.x = Math.max(-44, Math.min(44, camTarget.x));
+      camTarget.z = Math.max(-36, Math.min(36, camTarget.z));
+    }
+
+    function setCameraPreset(mode) {
+      game.cameraMode = mode;
+      if (mode === 'overview') {
+        camTarget.set(-2, 1.5, 2);
+        camDist = 54;
+        camPitch = 0.62;
+      } else if (mode === 'warehouse') {
+        camTarget.set(-14, 2.5, -12);
+        camDist = 28;
+        camPitch = 0.48;
+      } else if (mode === 'dispatch') {
+        camTarget.set(4, 1.5, 10);
+        camDist = 34;
+        camPitch = 0.55;
+      } else if (mode === 'follow') {
+        const activeVeh = game.vehicles.find(v => v.assignedRunId) || game.vehicles[0];
+        game.followedVehicleId = activeVeh ? activeVeh.id : null;
+        camDist = 22;
+        camPitch = 0.45;
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 1) {
+        isDragging = true;
+        dragMoved = false;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        lastPinchDist = null;
+        lastMidX = null;
+        lastMidY = null;
+      } else if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        lastMidX = (pts[0].x + pts[1].x) * 0.5;
+        lastMidY = (pts[0].y + pts[1].y) * 0.5;
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        const midX = (pts[0].x + pts[1].x) * 0.5;
+        const midY = (pts[0].y + pts[1].y) * 0.5;
+
+        if (lastPinchDist !== null) {
+          const deltaZoom = (lastPinchDist - dist) * 0.14;
+          camDist = Math.max(12, Math.min(110, camDist + deltaZoom));
+        }
+        if (lastMidX !== null && lastMidY !== null) {
+          panCameraTarget(midX - lastMidX, midY - lastMidY);
+        }
+        lastPinchDist = dist;
+        lastMidX = midX;
+        lastMidY = midY;
+        return;
+      }
+
+      if (!isDragging || activePointers.size !== 1) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragMoved = true;
+
+      if (touchControlMode === 'pan' || e.shiftKey || e.buttons === 2 || e.buttons === 4) {
+        panCameraTarget(dx, dy);
+      } else {
+        camYaw -= dx * 0.007;
+        camPitch = Math.max(0.22, Math.min(1.32, camPitch + dy * 0.0065));
+      }
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    function clearPointer(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size === 1) {
+        const rem = Array.from(activePointers.values())[0];
+        lastX = rem.x;
+        lastY = rem.y;
+        lastPinchDist = null;
+        lastMidX = null;
+        lastMidY = null;
+      } else if (activePointers.size === 0) {
+        isDragging = false;
+        lastPinchDist = null;
+        lastMidX = null;
+        lastMidY = null;
+      }
+    }
+    window.addEventListener('pointerup', clearPointer);
+    window.addEventListener('pointercancel', clearPointer);
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      camDist = Math.max(12, Math.min(110, camDist + e.deltaY * 0.03));
+    }, { passive: false });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    let simClockSec = 0;
+
+    function stepSimulation(dt) {
+      simClockSec += dt;
+
+      game.timeOfDaySec += dt * 120;
+      if (game.timeOfDaySec >= 86400) {
+        game.timeOfDaySec -= 86400;
+        game.day += 1;
+        const dailyPayroll = game.employees.reduce((sum, emp) => sum + (Number(emp.salary) || 100), 0);
+        const dailyMaint = game.vehicles.reduce((sum, v) => sum + Math.round((100 - v.condition) * 12 + 65), 0);
+        recordExpense(dailyPayroll, 'payroll');
+        recordExpense(dailyMaint, 'maintenance');
+        game.history.push({ label: 'Day ' + game.day, revenue: 0, expenses: 0, net: 0 });
+        if (game.history.length > 14) game.history.shift();
+        setTicker('Day ' + game.day + ' payroll (-$' + dailyPayroll + ') & maintenance (-$' + dailyMaint + ') settled.');
+      }
+
+      game.activeRuns.forEach(run => {
+        if (run.phase === 'QUEUED_BAY') {
+          const freeBay = allocateExclusiveDockBay();
+          if (freeBay >= 0) {
+            run.bayIndex = freeBay;
+            run.phase = 'PICKING';
+            run.phaseProgress = 0;
+          }
+        }
+      });
+
+      const fkBoost = 1 + (game.upgrades.fk_fleet || 0) * 0.22;
+
+      for (let i = game.activeRuns.length - 1; i >= 0; i--) {
+        const run = game.activeRuns[i];
+        const veh = game.vehicles.find(v => v.id === run.vehicleId);
+        run.deadlineRemaining = Math.max(0, run.deadlineRemaining - dt);
+
+        if (run.phase === 'PICKING') {
+          run.phaseProgress += dt * 0.45 * fkBoost;
+          if (run.phaseProgress >= 1) {
+            run.phaseProgress = 0;
+            run.phase = 'STAGING';
+            game.reservedStock = Math.max(0, game.reservedStock - run.cargoQty);
+            game.stagedStock += run.cargoQty;
+          }
+        } else if (run.phase === 'STAGING') {
+          run.phaseProgress += dt * 0.55 * fkBoost;
+          if (run.phaseProgress >= 1) {
+            run.phaseProgress = 0;
+            run.phase = 'ARRIVING';
+          }
+        } else if (run.phase === 'ARRIVING') {
+          run.phaseProgress += dt * 0.35;
+          if (run.phaseProgress >= 1) {
+            run.phaseProgress = 0;
+            run.phase = 'REVERSING';
+            AudioEngine.playReverseBeep();
+          }
+        } else if (run.phase === 'REVERSING') {
+          run.phaseProgress += dt * 0.32;
+          if (run.phaseProgress >= 1) {
+            run.phaseProgress = 0;
+            run.phase = 'LOADING';
+            AudioEngine.playLoad();
+          }
+        } else if (run.phase === 'LOADING') {
+          run.phaseProgress += dt * 0.30 * fkBoost;
+          run.loadedQty = Math.min(run.cargoQty, Math.floor(run.phaseProgress * run.cargoQty));
+          if (run.phaseProgress >= 1) {
+            run.loadedQty = run.cargoQty;
+            game.stagedStock = Math.max(0, game.stagedStock - run.cargoQty);
+            run.phaseProgress = 0;
+            run.phase = 'EN_ROUTE';
+            if (veh) {
+              veh.status = 'EN_ROUTE';
+              veh.fuelLevel = Math.max(5, veh.fuelLevel - Math.min(35, run.distanceKm * 0.25));
+              veh.condition = Math.max(15, veh.condition - 1.5);
+            }
+            recordExpense(run.fuelCostEst, 'fuel');
+            setTicker(run.client + ' loaded (' + run.cargoQty + 'u). Truck departed on ' + run.distanceKm + 'km route.');
+          }
+        } else if (run.phase === 'EN_ROUTE') {
+          run.phaseProgress += dt / Math.max(6, run.routeDurationSec);
+          if (run.phaseProgress >= 1) {
+            const onTime = run.deadlineRemaining > 0;
+            const bonus = onTime ? 1.0 : 0.85;
+            const earned = Math.round(run.payout * bonus);
+            recordRevenue(earned);
+            game.completedDeliveries += 1;
+            game.reputation = Math.min(100, game.reputation + (onTime ? 2 : -2));
+            game.customerSatisfaction = Math.min(100, game.customerSatisfaction + (onTime ? 2 : -3));
+
+            if (veh) {
+              veh.status = 'IDLE';
+              veh.assignedRunId = null;
+            }
+            game.activeRuns.splice(i, 1);
+            AudioEngine.playCash();
+            setTicker('Delivery complete for ' + run.client + '! Credited +$' + earned + (onTime ? ' (On-Time)' : ' (Late penalty)'));
+            saveGameState(true);
+          }
+        }
+      }
+
+      const busyBaySet = new Set(
+        game.activeRuns.filter(r => r.bayIndex !== null && ['REVERSING', 'LOADING'].includes(r.phase)).map(r => r.bayIndex)
+      );
+      bayRigs.forEach((bay, idx) => {
+        const enabled = idx < Math.min(game.dockBays, getBusinessTier().maxBays);
+        bay.group.visible = enabled;
+        if (!enabled) return;
+        const isBusy = busyBaySet.has(idx);
+        bay.shutterDoor.position.y = isBusy ? 2.55 : 1.45;
+        bay.statusBulb.material.color.setHex(isBusy ? 0xef4444 : 0x22c55e);
+      });
+
+      const anyTruckMovingGate = game.activeRuns.some(r => ['ARRIVING', 'EN_ROUTE'].includes(r.phase));
+      const targetArmRot = anyTruckMovingGate ? -Math.PI * 0.42 : 0;
+      gateRig.armPivot.rotation.z += (targetArmRot - gateRig.armPivot.rotation.z) * Math.min(1, dt * 5);
+
+      const loadingRun = game.activeRuns.find(r => r.phase === 'LOADING' && r.bayIndex !== null);
+      if (loadingRun) {
+        const targetBay = bayRigs[loadingRun.bayIndex] || bayRigs[0];
+        const t = (Math.sin(simClockSec * 2.2) + 1) * 0.5;
+        const startX = -15.5;
+        const endX = targetBay.bayX;
+        forkliftRig.group.position.x = startX + (endX - startX) * t;
+        forkliftRig.group.position.z = -5.8 + Math.sin(t * Math.PI) * 1.4;
+        forkliftRig.group.rotation.y = Math.cos(simClockSec * 2.2) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+        forkliftRig.palletMesh.visible = true;
+        forkliftRig.forks.position.y = 0.35 + Math.sin(t * Math.PI) * 0.45;
+        forkliftRig.palletMesh.position.y = forkliftRig.forks.position.y + 0.48;
+      } else {
+        forkliftRig.group.position.x += (-14 - forkliftRig.group.position.x) * Math.min(1, dt * 3);
+        forkliftRig.group.position.z += (-4.5 - forkliftRig.group.position.z) * Math.min(1, dt * 3);
+        forkliftRig.palletMesh.visible = false;
+        forkliftRig.forks.position.y = 0.35;
+      }
+
+      animatedCrew.forEach(c => {
+        const wave = Math.sin(simClockSec * 0.8 + c.phase);
+        c.root.position.x = c.homeX + wave * c.spanX;
+        c.root.position.z = c.homeZ + Math.cos(simClockSec * 0.6 + c.phase) * c.spanZ;
+        c.root.rotation.y = Math.cos(simClockSec * 0.8 + c.phase) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+      });
+      characterMixers.forEach(m => m.update(dt));
+
+      game.vehicles.forEach((veh, idx) => {
+        const mesh = vehicleMeshes.get(veh.id);
+        if (!mesh) return;
+        const run = game.activeRuns.find(r => r.id === veh.assignedRunId);
+        if (!run) return;
+
+        if (run.phase === 'PICKING' || run.phase === 'STAGING' || run.phase === 'QUEUED_BAY') {
+          const col = idx % 4;
+          const row = Math.floor(idx / 4);
+          mesh.position.set(14 + col * 4.2, 0.24, 11 + row * 7.5);
+          mesh.rotation.y = 0;
+        } else if (run.phase === 'ARRIVING') {
+          const p = run.phaseProgress;
+          mesh.position.set(-28 + p * 28, 0.24, 18 - p * 12);
+          mesh.rotation.y = Math.PI * 0.65;
+        } else if (run.phase === 'REVERSING' && run.bayIndex !== null) {
+          const bay = bayRigs[run.bayIndex] || bayRigs[0];
+          const p = run.phaseProgress;
+          mesh.position.set(bay.bayX, 0.24, 8.5 - p * 4.8);
+          mesh.rotation.y = Math.PI;
+        } else if (run.phase === 'LOADING' && run.bayIndex !== null) {
+          const bay = bayRigs[run.bayIndex] || bayRigs[0];
+          mesh.position.set(bay.bayX, 0.24, 3.7);
+          mesh.rotation.y = Math.PI;
+        } else if (run.phase === 'EN_ROUTE') {
+          const p = run.phaseProgress;
+          mesh.position.set(-18 + p * 68, 0.24, 18 + Math.sin(p * Math.PI) * 8);
+          mesh.rotation.y = Math.PI / 2;
+        }
+      });
+
+      if (game.cameraMode === 'follow') {
+        const fVeh = game.vehicles.find(v => v.id === game.followedVehicleId) || game.vehicles.find(v => v.assignedRunId) || game.vehicles[0];
+        if (fVeh && vehicleMeshes.get(fVeh.id)) {
+          camTarget.lerp(vehicleMeshes.get(fVeh.id).position, Math.min(1, dt * 5));
+        }
+      }
+
+      const horiz = Math.cos(camPitch) * camDist;
+      camera.position.set(
+        camTarget.x + Math.sin(camYaw) * horiz,
+        camTarget.y + Math.sin(camPitch) * camDist,
+        camTarget.z + Math.cos(camYaw) * horiz
+      );
+      camera.lookAt(camTarget);
+    }
+
+    function renderUI() {
+      const tier = getBusinessTier();
+      const busyBays = game.activeRuns.filter(r => r.bayIndex !== null && ['REVERSING', 'LOADING'].includes(r.phase)).length;
+      const activeBayCap = Math.min(game.dockBays, tier.maxBays);
+      const netProfit = (game.ledger.totalRevenue || 0) - (game.ledger.totalExpenses || 0);
+
+      document.getElementById('ui-tier-sub').textContent = 'Level ' + tier.level + ': ' + tier.name;
+      const cashEl = document.getElementById('ui-cash');
+      cashEl.textContent = '$' + Math.round(game.cash).toLocaleString();
+      cashEl.className = 'kpi-val ' + (game.cash >= 2000 ? 'pos' : game.cash >= 0 ? 'warn' : 'bad');
+
+      document.getElementById('ui-stock').textContent = (game.stock + game.reservedStock + game.stagedStock) + ' / ' + game.warehouseCapacity;
+      document.getElementById('ui-bays').textContent = busyBays + ' / ' + activeBayCap;
+      document.getElementById('ui-rep').textContent = Math.round(game.reputation) + '%';
+
+      const netEl = document.getElementById('ui-net');
+      netEl.textContent = (netProfit >= 0 ? '+$' : '-$') + Math.abs(Math.round(netProfit)).toLocaleString();
+      netEl.className = 'kpi-val ' + (netProfit >= 0 ? 'pos' : 'bad');
+
+      const hrs = Math.floor(game.timeOfDaySec / 3600) % 24;
+      const mins = Math.floor((game.timeOfDaySec % 3600) / 60);
+      document.getElementById('ui-clock').textContent =
+        'Day ' + game.day + ' • ' + String(hrs).padStart(2, '0') + ':' + String(mins).padStart(2, '0');
+      document.getElementById('ui-ticker').textContent = game.lastMessage;
+      document.getElementById('btn-cycle-tod').textContent = 'Time: ' + game.timeMode;
+
+      const touchBtn = document.getElementById('btn-touch-mode');
+      if (touchBtn) {
+        touchBtn.textContent = 'Touch: ' + (touchControlMode === 'pan' ? 'Pan' : 'Orbit');
+        touchBtn.classList.toggle('active-mode', touchControlMode === 'pan');
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === game.activeTab);
+      });
+
+      const drawer = document.getElementById('drawer');
+      if (game.activeTab === 'yard') {
+        drawer.classList.remove('open');
+        return;
+      }
+      drawer.classList.add('open');
+      drawer.innerHTML = buildTabHtml(game.activeTab, tier, busyBays, activeBayCap, netProfit);
+      bindDrawerEvents();
+    }
+
+    function buildTabHtml(tab, tier, busyBays, activeBayCap, netProfit) {
+      let html = '<div class="drawer-head"><div class="drawer-title">' + tab.toUpperCase() + ' CONTROL</div><button class="ghost sm" id="btn-close-drawer">Hide</button></div>';
+
+      if (tab === 'contracts') {
+        html += '<div class="card-meta">Accept commercial delivery contracts. Stock is automatically allocated and dispatched to an exclusive bay.</div>';
+        game.availableContracts.forEach(c => {
+          html += '<div class="card">' +
+            '<div class="card-row"><span class="card-title">' + c.client + '</span><span class="pill ' + (c.urgent ? 'warn' : 'ok') + '">' + (c.urgent ? 'URGENT' : c.sector) + '</span></div>' +
+            '<div class="card-meta">Cargo: <b>' + c.cargo + 'u</b> • Distance: <b>' + c.distanceKm + 'km</b> • SLA: <b>' + c.deadlineSec + 's</b></div>' +
+            '<div class="card-row"><span class="card-meta" style="color:#4ade80;font-weight:800;">Payout: +$' + c.payout.toLocaleString() + '</span><button class="green sm" data-accept-contract="' + c.uid + '">Accept Contract</button></div>' +
+            '</div>';
+        });
+      } else if (tab === 'dispatch') {
+        html += '<div class="card"><div class="card-row"><span class="card-title">Active Dispatch Runs (' + game.activeRuns.length + ')</span><span class="pill">Bays ' + busyBays + '/' + activeBayCap + '</span></div></div>';
+        if (game.activeRuns.length === 0) {
+          html += '<div class="card"><div class="card-meta">No active trucks in dispatch. Open Contracts to accept a delivery.</div></div>';
+        }
+        game.activeRuns.forEach(r => {
+          const pct = Math.round((r.phaseProgress || 0) * 100);
+          html += '<div class="card">' +
+            '<div class="card-row"><span class="card-title">' + r.client + '</span><span class="pill">' + r.phase + '</span></div>' +
+            '<div class="card-meta">Driver: ' + r.driverName + ' • Bay: ' + (r.bayIndex !== null ? '#' + (r.bayIndex + 1) : 'Queued') + ' • Loaded: ' + r.loadedQty + '/' + r.cargoQty + 'u</div>' +
+            '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+            '</div>';
+        });
+      } else if (tab === 'warehouse') {
+        const usedTotal = game.stock + game.reservedStock + game.stagedStock;
+        const freeSpace = Math.max(0, game.warehouseCapacity - usedTotal);
+        html += '<div class="card">' +
+          '<div class="card-title">Inventory &amp; Capacity</div>' +
+          '<div class="card-meta">Available Stock: <b>' + game.stock + 'u</b> • Reserved: <b>' + game.reservedStock + 'u</b> • Staged: <b>' + game.stagedStock + 'u</b></div>' +
+          '<div class="card-meta">Occupancy: <b>' + usedTotal + ' / ' + game.warehouseCapacity + 'u</b> (Free: ' + freeSpace + 'u)</div>' +
+          '<div class="bar-track"><div class="bar-fill" style="width:' + Math.min(100, Math.round((usedTotal / game.warehouseCapacity) * 100)) + '%"></div></div>' +
+          '<div class="card-row" style="margin-top:4px;">' +
+          '<button class="orange sm" id="btn-buy-stock-15">Receive +15u ($450)</button>' +
+          '<button class="sm" id="btn-buy-stock-40">Receive +40u ($1,100)</button>' +
+          '</div></div>';
+      } else if (tab === 'fleet') {
+        html += '<div class="card"><div class="card-row"><span class="card-title">Fleet (' + game.vehicles.length + '/' + tier.maxFleet + ')</span><span class="card-meta">Tier ' + tier.level + ' Cap</span></div></div>';
+        game.vehicles.forEach(v => {
+          const spec = getCatalogItem(v.catalogId);
+          const driverOpts = game.employees.filter(e => e.role === 'DRIVER')
+            .map(d => '<option value="' + d.id + '"' + (v.driverId === d.id ? ' selected' : '') + '>' + d.name + '</option>')
+            .join('');
+          html += '<div class="card">' +
+            '<div class="card-row"><span class="card-title">' + v.name + '</span><span class="pill">' + v.status + '</span></div>' +
+            '<div class="card-meta">' + spec.role + ' • Cap: ' + spec.capacity + 'u • Cond: ' + Math.round(v.condition) + '% • Fuel: ' + Math.round(v.fuelLevel) + '%</div>' +
+            '<div class="card-row">' +
+            '<select data-assign-driver="' + v.id + '"><option value="">Unassigned</option>' + driverOpts + '</select>' +
+                       '<select data-assign-driver="' + v.id + '"><option value="">Unassigned</option>' + driverOpts + '</select>' +
+            '<button class="sm ghost" data-refuel-veh="' + v.id + '">Refuel ($180)</button>' +
+            '<button class="sm ghost" data-repair-veh="' + v.id + '">Repair ($320)</button>' +
+            '<button class="sm red" data-sell-veh="' + v.id + '"' + (v.assignedRunId ? ' disabled' : '') + '>Sell</button>' +
+            '</div></div>';
+        });
+
+        html += '<div class="card"><div class="card-title">Purchase New Vehicles</div>';
+        VEHICLE_CATALOG.forEach(cat => {
+          const locked = cat.unlockLevel > tier.level;
+          html += '<div class="card-row">' +
+            '<div><div class="card-title">' + cat.name + '</div><div class="card-meta">' + cat.role + ' • ' + cat.capacity + 'u • Tier ' + cat.unlockLevel + '</div></div>' +
+            '<button class="green sm" data-buy-veh="' + cat.id + '"' + (locked || game.vehicles.length >= tier.maxFleet ? ' disabled' : '') + '">$' + cat.price.toLocaleString() + '</button>' +
+            '</div>';
+        });
+        html += '</div>';
+      } else if (tab === 'employees') {
+        html += '<div class="card"><div class="card-row"><span class="card-title">Staff (' + game.employees.length + '/' + tier.maxStaff + ')</span><button class="green sm" id="btn-hire-emp">Hire Staff ($1,200)</button></div></div>';
+        game.employees.forEach(emp => {
+          const roleOpts = Object.keys(ROLE_DEFS)
+            .map(rKey => '<option value="' + rKey + '"' + (emp.role === rKey ? ' selected' : '') + '>' + ROLE_DEFS[rKey].label + '</option>')
+            .join('');
+          html += '<div class="card">' +
+            '<div class="card-row"><span class="card-title">' + emp.name + '</span><span class="pill ok">' + Math.round(emp.efficiency * 100) + '% Eff</span></div>' +
+            '<div class="card-meta">Daily Wage: $' + emp.salary + '/day • Status: ' + emp.status + '</div>' +
+            '<div class="card-row"><select data-emp-role="' + emp.id + '">' + roleOpts + '</select><button class="sm red" data-fire-emp="' + emp.id + '">Release</button></div>' +
+            '</div>';
+        });
+      } else if (tab === 'upgrades') {
+        UPGRADE_CATALOG.forEach(up => {
+          const rank = game.upgrades[up.id] || 0;
+          const maxed = rank >= up.maxRank;
+          const cost = Math.round(up.baseCost * Math.pow(1.45, rank));
+          html += '<div class="card">' +
+            '<div class="card-row"><span class="card-title">' + up.name + '</span><span class="pill">Rank ' + rank + '/' + up.maxRank + '</span></div>' +
+            '<div class="card-meta">' + up.desc + '</div>' +
+            '<div class="card-row"><span class="card-meta">Cost: $' + cost.toLocaleString() + '</span><button class="green sm" data-buy-upgrade="' + up.id + '"' + (maxed ? ' disabled' : '') + '>' + (maxed ? 'MAXED' : 'Upgrade') + '</button></div>' +
+            '</div>';
+        });
+      } else if (tab === 'finance') {
+        const hist = Array.isArray(game.history) && game.history.length > 0
+          ? game.history
+          : [{ label: 'Day ' + game.day, revenue: 0, expenses: 0, net: 0 }];
+        const maxBarVal = Math.max(1000, ...hist.map(h => Math.max(h.revenue || 0, h.expenses || 0)));
+
+        const barsHtml = hist.slice(-7).map(h => {
+          const revH = Math.max(3, Math.round(((h.revenue || 0) / maxBarVal) * 52));
+          const expH = Math.max(3, Math.round(((h.expenses || 0) / maxBarVal) * 52));
+          return '<div class="chart-col" title="' + h.label + ': +$' + Math.round(h.revenue \vert{}\vert{} 0) + ' / -$' + Math.round(h.expenses || 0) + '">' +
+            '<div class="chart-bars">' +
+            '<div class="chart-bar-rev" style="height:' + revH + 'px;"></div>' +
+            '<div class="chart-bar-exp" style="height:' + expH + 'px;"></div>' +
+            '</div>' +
+            '<div class="chart-lbl">' + h.label.replace('Day ', 'D') + '</div>' +
+            '</div>';
+        }).join('');
+
+        const rowsHtml = hist.slice().reverse().map(h => {
+          const rev = Math.round(h.revenue || 0);
+          const exp = Math.round(h.expenses || 0);
+          const net = rev - exp;
+          const netColor = net >= 0 ? '#4ade80' : '#f87171';
+          return '<tr>' +
+            '<td><b>' + h.label + '</b></td>' +
+            '<td style="color:#4ade80;">+$' + rev.toLocaleString() + '</td>' +
+            '<td style="color:#f87171;">-$' + exp.toLocaleString() + '</td>' +
+            '<td style="color:' + netColor + ';font-weight:800;">' + (net >= 0 ? '+$' : '-$') + Math.abs(net).toLocaleString() + '</td>' +
+            '</tr>';
+        }).join('');
+
+        html += '<div class="grid-2">' +
+          '<div class="card"><div class="card-meta">Total Revenue</div><div class="card-title" style="color:#4ade80;">+$' + Math.round(game.ledger.totalRevenue).toLocaleString() + '</div></div>' +
+          '<div class="card"><div class="card-meta">Total Expenses</div><div class="card-title" style="color:#f87171;">-$' + Math.round(game.ledger.totalExpenses).toLocaleString() + '</div></div>' +
+          '<div class="card"><div class="card-meta">Payroll Paid</div><div class="card-title">$' + Math.round(game.ledger.payroll).toLocaleString() + '</div></div>' +
+          '<div class="card"><div class="card-meta">Fuel &amp; Repairs</div><div class="card-title">$' + Math.round(game.ledger.fuel + game.ledger.maintenance).toLocaleString() + '</div></div>' +
+          '</div>' +
+          '<div class="card">' +
+          '<div class="card-row"><span class="card-title">Day-by-Day Profit History</span><span class="card-meta"><span style="color:#4ade80;">■ Rev</span> <span style="color:#f87171;">■ Exp</span></span></div>' +
+          '<div class="chart-wrap">' + barsHtml + '</div>' +
+          '<table class="fin-table"><thead><tr><th>Day</th><th>Revenue</th><th>Expenses</th><th>Net Profit</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+          '</div>' +
+          '<div class="card"><div class="card-title">Completed Deliveries: ' + game.completedDeliveries + ' • Sat: ' + Math.round(game.customerSatisfaction) + '%</div></div>';
+      } else if (tab === 'settings') {
+        html += '<div class="card">' +
+          '<div class="card-title">Graphics Quality (Android &amp; Desktop)</div>' +
+          '<div class="card-row">' +
+          QUALITY_PRESETS.map(q => '<button class="sm ' + (game.qualityPreset === q ? '' : 'ghost') + '" data-set-quality="' + q + '">' + q + '</button>').join('') +
+          '</div></div>' +
+          '<div class="card">' +
+          '<div class="card-title">Sound &amp; Ambient Audio</div>' +
+          '<div class="card-row">' +
+          '<button class="sm ' + (AudioEngine.sfxEnabled ? 'green' : 'ghost') + '" id="btn-toggle-sfx">SFX: ' + (AudioEngine.sfxEnabled ? 'ON' : 'OFF') + '</button>' +
+          '<button class="sm ' + (AudioEngine.ambientEnabled ? 'green' : 'ghost') + '" id="btn-toggle-amb">Ambient: ' + (AudioEngine.ambientEnabled ? 'ON' : 'OFF') + '</button>' +
+          '</div></div>' +
+          '<div class="card">' +
+          '<div class="card-title">Save Data (' + STORAGE_KEY + ')</div>' +
+          '<div class="card-row">' +
+          '<button class="green sm" id="btn-manual-save">Save Now</button>' +
+          '<button class="ghost sm" id="btn-reload-save">Reload Save</button>' +
+          '<button class="red sm" id="btn-reset-save">Reset Progress</button>' +
+          '</div></div>';
+      }
+      return html;
+    }
+
+    function bindDrawerEvents() {
+      const closeBtn = document.getElementById('btn-close-drawer');
+      if (closeBtn) closeBtn.onclick = () => { game.activeTab = 'yard'; renderUI(); };
+
+      document.querySelectorAll('[data-accept-contract]').forEach(btn => {
+        btn.onclick = () => acceptContract(btn.dataset.acceptContract);
+      });
+
+      const b15 = document.getElementById('btn-buy-stock-15');
+      if (b15) b15.onclick = () => purchaseStockBatch(15, 450);
+      const b40 = document.getElementById('btn-buy-stock-40');
+      if (b40) b40.onclick = () => purchaseStockBatch(40, 1100);
+
+      document.querySelectorAll('[data-buy-veh]').forEach(btn => {
+        btn.onclick = () => {
+          const cat = getCatalogItem(btn.dataset.buyVeh);
+          const tier = getBusinessTier();
+          if (game.vehicles.length >= tier.maxFleet) { setTicker('Fleet limit reached for current business level.'); return; }
+          if (game.cash < cat.price) { setTicker('Insufficient cash for ' + cat.name + '.'); AudioEngine.playAlert(); return; }
+          recordExpense(cat.price, 'vehiclePurchases');
+          game.vehicles.push({
+            id: 'veh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+            catalogId: cat.id,
+            name: cat.name + ' #' + (game.vehicles.length + 1),
+            condition: 100,
+            fuelLevel: 100,
+            driverId: null,
+            status: 'IDLE',
+            assignedRunId: null
+          });
+          AudioEngine.playCash();
+          setTicker('Purchased ' + cat.name + ' for $' + cat.price.toLocaleString() + '.');
+          syncVehicleMeshes();
+          saveGameState(true);
+          renderUI();
+        };
+      });
+
+      document.querySelectorAll('[data-sell-veh]').forEach(btn => {
+        btn.onclick = () => {
+          if (game.vehicles.length <= 1) { setTicker('Keep at least 1 vehicle in your fleet.'); return; }
+          const idx = game.vehicles.findIndex(v => v.id === btn.dataset.sellVeh);
+          if (idx === -1) return;
+          const v = game.vehicles[idx];
+          if (v.assignedRunId) { setTicker('Cannot sell a vehicle currently on a run.'); return; }
+          const refund = Math.round(getCatalogItem(v.catalogId).price * 0.55);
+          game.vehicles.splice(idx, 1);
+          recordRevenue(refund);
+          syncVehicleMeshes();
+          setTicker('Sold ' + v.name + ' for $' + refund.toLocaleString() + '.');
+          saveGameState(true);
+          renderUI();
+        };
+      });
+
+      document.querySelectorAll('[data-refuel-veh]').forEach(btn => {
+        btn.onclick = () => {
+          const v = game.vehicles.find(x => x.id === btn.dataset.refuelVeh);
+          if (!v || game.cash < 180) return;
+          recordExpense(180, 'fuel');
+          v.fuelLevel = 100;
+          AudioEngine.playUi();
+          setTicker('Refueled ' + v.name + ' to 100%.');
+          renderUI();
+        };
+      });
+
+      document.querySelectorAll('[data-repair-veh]').forEach(btn => {
+        btn.onclick = () => {
+          const v = game.vehicles.find(x => x.id === btn.dataset.repairVeh);
+          if (!v || game.cash < 320) return;
+          recordExpense(320, 'maintenance');
+          v.condition = 100;
+          AudioEngine.playUi();
+          setTicker('Serviced ' + v.name + ' to 100% condition.');
+          renderUI();
+        };
+      });
+
+      document.querySelectorAll('[data-assign-driver]').forEach(sel => {
+        sel.onchange = () => {
+          const v = game.vehicles.find(x => x.id === sel.dataset.assignDriver);
+          if (v) {
+            v.driverId = sel.value || null;
+            saveGameState(true);
+            renderUI();
+          }
+        };
+      });
+
+      const hireBtn = document.getElementById('btn-hire-emp');
+      if (hireBtn) {
+        hireBtn.onclick = () => {
+          const tier = getBusinessTier();
+          if (game.employees.length >= tier.maxStaff) { setTicker('Staff cap reached for current business level.'); return; }
+          if (game.cash < 1200) { setTicker('Need $1,200 hiring fee.'); AudioEngine.playAlert(); return; }
+          recordExpense(1200, 'payroll');
+          const names = ['Sipho Khumalo', 'Anika Naidoo', 'Jabu Sithole', 'Mia Botha', 'Kabelo Molefe', 'Tessa Jacobs'];
+          const roles = Object.keys(ROLE_DEFS);
+          const role = roles[game.employees.length % roles.length];
+          const rDef = ROLE_DEFS[role];
+          game.employees.push({
+            id: 'emp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+            name: names[game.employees.length % names.length],
+            role,
+            salary: rDef.baseSalary,
+            status: 'WORKING',
+            efficiency: rDef.productivity
+          });
+          AudioEngine.playCash();
+          setTicker('Hired ' + game.employees[game.employees.length - 1].name + ' (' + rDef.label + ').');
+          saveGameState(true);
+          renderUI();
+        };
+      }
+
+      document.querySelectorAll('[data-emp-role]').for
+      document.querySelectorAll('[data-emp-role]').forEach(sel => {
+        sel.onchange = () => {
+          const emp = getEmployeeById(sel.dataset.empRole);
+          if (emp && ROLE_DEFS[sel.value]) {
+            emp.role = sel.value;
+            emp.salary = ROLE_DEFS[sel.value].baseSalary;
+            saveGameState(true);
+            renderUI();
+          }
+        };
+      });
+
+      document.querySelectorAll('[data-fire-emp]').forEach(btn => {
+        btn.onclick = () => {
+          if (game.employees.length <= 1) { setTicker('Keep at least 1 employee on shift.'); return; }
+          const idx = game.employees.findIndex(e => e.id === btn.dataset.fireEmp);
+          if (idx !== -1) {
+            const removed = game.employees.splice(idx, 1)[0];
+            game.vehicles.forEach(v => { if (v.driverId === removed.id) v.driverId = null; });
+            saveGameState(true);
+            renderUI();
+          }
+        };
+      });
+
+      document.querySelectorAll('[data-buy-upgrade]').forEach(btn => {
+        btn.onclick = () => {
+          const up = UPGRADE_CATALOG.find(u => u.id === btn.dataset.buyUpgrade);
+          if (!up) return;
+          const rank = game.upgrades[up.id] || 0;
+          if (rank >= up.maxRank) return;
+          const cost = Math.round(up.baseCost * Math.pow(1.45, rank));
+          if (game.cash < cost) { setTicker('Insufficient funds for ' + up.name + '.'); AudioEngine.playAlert(); return; }
+          recordExpense(cost, 'upgrades');
+          game.upgrades[up.id] = rank + 1;
+          if (up.id === 'wh_cap') game.warehouseCapacity += up.step;
+          if (up.id === 'dock_bay') game.dockBays = Math.min(6, game.dockBays + up.step);
+          applyGraphicsAndLighting();
+          AudioEngine.playCash();
+          setTicker('Upgraded ' + up.name + ' to Rank ' + (rank + 1) + '.');
+          saveGameState(true);
+          renderUI();
+        };
+      });
+
+      document.querySelectorAll('[data-set-quality]').forEach(btn => {
+        btn.onclick = () => {
+          game.qualityPreset = btn.dataset.setQuality;
+          applyGraphicsAndLighting();
+          saveGameState(true);
+          renderUI();
+        };
+      });
+
+      const sfxBtn = document.getElementById('btn-toggle-sfx');
+      if (sfxBtn) sfxBtn.onclick = () => {
+        AudioEngine.sfxEnabled = !AudioEngine.sfxEnabled;
+        AudioEngine.syncAmbient();
+        renderUI();
+      };
+
+      const ambBtn = document.getElementById('btn-toggle-amb');
+      if (ambBtn) ambBtn.onclick = () => {
+        AudioEngine.ambientEnabled = !AudioEngine.ambientEnabled;
+        AudioEngine.syncAmbient();
+        renderUI();
+      };
+
+      const mSave = document.getElementById('btn-manual-save');
+      if (mSave) mSave.onclick = () => { saveGameState(false); renderUI(); };
+
+      const rSave = document.getElementById('btn-reload-save');
+      if (rSave) rSave.onclick = () => {
+        game = loadGameState();
+        syncVehicleMeshes();
+        applyGraphicsAndLighting();
+        setTicker('Reloaded saved game from ' + STORAGE_KEY + '.');
+        renderUI();
+      };
+
+      const rstBtn = document.getElementById('btn-reset-save');
+      if (rstBtn) rstBtn.onclick = () => {
+        if (window.confirm('Reset all Cargo Yard Tycoon V10 progress and start a fresh depot?')) {
+          localStorage.removeItem(STORAGE_KEY);
+          game = createInitialState();
+          syncVehicleMeshes();
+          applyGraphicsAndLighting();
+          renderUI();
+        }
+      };
+    }
+
+    function purchaseStockBatch(qty, cost) {
+      const used = game.stock + game.reservedStock + game.stagedStock;
+      const free = game.warehouseCapacity - used;
+      if (free <= 0) { setTicker('Warehouse is at full capacity. Upgrade storage in Upgrades.'); AudioEngine.playAlert(); return; }
+      const actualQty = Math.min(qty, free);
+      const actualCost = Math.round((cost / qty) * actualQty);
+      if (game.cash < actualCost) { setTicker('Need $' + actualCost + ' to receive +' + actualQty + 'u stock.'); AudioEngine.playAlert(); return; }
+      recordExpense(actualCost, 'stockPurchases');
+      game.stock += actualQty;
+      AudioEngine.playUi();
+      setTicker('Received +' + actualQty + 'u stock for $' + actualCost + '.');
+      saveGameState(true);
+      renderUI();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        AudioEngine.playUi();
+        game.activeTab = btn.dataset.tab;
+        renderUI();
+      };
+    });
+
+    document.getElementById('btn-touch-mode').onclick = () => {
+      AudioEngine.playUi();
+      touchControlMode = touchControlMode === 'orbit' ? 'pan' : 'orbit';
+      setTicker('Touch drag mode set to ' + (touchControlMode === 'pan' ? 'PAN (drag camera across yard)' : 'ORBIT (rotate camera)') + '. Two-finger drag pans & pinches anytime.');
+      renderUI();
+    };
+
+    document.querySelectorAll('[data-cam]').forEach(btn => {
+      btn.onclick = () => {
+        AudioEngine.playUi();
+        setCameraPreset(btn.dataset.cam);
+      };
+    });
+
+    document.getElementById('btn-cycle-tod').onclick = () => {
+      AudioEngine.playUi();
+      const idx = TIME_MODES.indexOf(game.timeMode);
+      game.timeMode = TIME_MODES[(idx + 1) % TIME_MODES.length];
+      applyGraphicsAndLighting();
+      saveGameState(true);
+      renderUI();
+    };
+
+    syncVehicleMeshes();
+    applyGraphicsAndLighting();
+    refillContractBoard();
+    renderUI();
+
+    setInterval(() => saveGameState(true), 25000);
+    setInterval(() => renderUI(), 500);
+
+    let prevTime = performance.now();
+    function animate(now) {
+      const dt = Math.min(0.1, (now - prevTime) / 1000);
+      prevTime = now;
+      stepSimulation(dt);
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
